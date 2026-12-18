@@ -83,7 +83,7 @@ public class VideoBatch {
                                     if (options.OnProgress != null) {
                                         try {
                                             options.OnProgress(done, total, item.InputPath, item.Succeeded);
-                                        } catch (Exception ex) { }
+                                        } catch (Exception ex) { /* best-effort: isolate optional callback/listener failure */ }
                                     }
                                 }
                             } finally {
