@@ -4,8 +4,9 @@ version = "1.0.0"
 description = "Cross-platform zero-FFmpeg native OS hardware video/audio decoding (Windows Media Foundation, Apple AVFoundation/VideoToolbox, Android MediaCodec, Linux GStreamer), pure-Zan RTSP H.264 & Y4M decoding, optional FFmpeg fallback, and A/V-synced playback engine"
 author = "Zan Team"
 license = "MIT"
+capabilities = ["Clipboard", "File", "Native", "Net", "Process", "Registry"]
 
 [dependencies]
-Zan.Desktop = "^1.0.0"
-Zan.Drawing = "^1.0.0"
-Zan.Net = "^1.0.0"
+Zan.Desktop = { version = "^1.0.0", source = "github:joyspinch/zan-desktop#main" }
+Zan.Drawing = { version = "^1.0.0", source = "github:joyspinch/zan-drawing#main" }
+Zan.Net = { version = "^1.0.0", source = "github:joyspinch/zan-net#main" }
