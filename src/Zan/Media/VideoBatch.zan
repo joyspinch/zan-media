@@ -7,6 +7,50 @@ using Zan.Drawing.Imaging;
 
 namespace Zan.Media;
 
+// 线程安全视频批处理上下文：各工作线程通过原子下标领取互不重叠的槽位。
+[ThreadSafe]
+internal class VideoBatchWorker {
+    internal readonly List<string> files;
+    internal readonly string[] outputPaths;
+    internal readonly VideoBatchItemResult[] slots;
+    internal readonly VideoBatchOptions options;
+    internal readonly int total;
+    internal readonly nint nextIdx;
+    internal readonly nint doneCount;
+    internal readonly nint doneSem;
+
+    internal VideoBatchWorker(List<string> files, string[] outputPaths, VideoBatchItemResult[] slots,
+                              VideoBatchOptions options, int total, nint nextIdx, nint doneCount, nint doneSem) {
+        this.files = files;
+        this.outputPaths = outputPaths;
+        this.slots = slots;
+        this.options = options;
+        this.total = total;
+        this.nextIdx = nextIdx;
+        this.doneCount = doneCount;
+        this.doneSem = doneSem;
+    }
+
+    internal void Run() {
+        try {
+            while (true) {
+                int idx = (int)AtomicInt.NativeAdd(this.nextIdx, 1) - 1;
+                if (idx >= this.total) break;
+                VideoBatchItemResult item = VideoBatch.ProcessOne(this.files[idx], this.outputPaths[idx], this.options);
+                this.slots[idx] = item;
+                int done = (int)AtomicInt.NativeAdd(this.doneCount, 1);
+                if (this.options.OnProgress != null) {
+                    try {
+                        this.options.OnProgress(done, this.total, item.InputPath, item.Succeeded);
+                    } catch (Exception ex) { /* best-effort: isolate optional callback/listener failure */ }
+                }
+            }
+        } finally {
+            Semaphore.Release(this.doneSem);
+        }
+    }
+}
+
 // 多线程/单线程视频目录批处理管线（无 GUI 依赖）。
 public class VideoBatch {
     public static bool IsSupportedVideoExtension(string path) {
@@ -69,27 +113,11 @@ public class VideoBatch {
                 if (nextIdx == 0 || doneCount == 0 || doneSem == 0) {
                     throw new InvalidOperationException("VideoBatch: failed to allocate native sync primitives");
                 }
+                VideoBatchWorker worker = new VideoBatchWorker(files, outputPaths, slots, options, total, nextIdx, doneCount, doneSem);
                 for (int w = 0; w < workers; w = w + 1) {
                     bool started = false;
                     try {
-                        started = Thread.Start(() => {
-                            try {
-                                while (true) {
-                                    int idx = (int)AtomicInt.NativeAdd(nextIdx, 1) - 1;
-                                    if (idx >= total) break;
-                                    VideoBatchItemResult item = VideoBatch.ProcessOne(files[idx], outputPaths[idx], options);
-                                    slots[idx] = item;
-                                    int done = (int)AtomicInt.NativeAdd(doneCount, 1);
-                                    if (options.OnProgress != null) {
-                                        try {
-                                            options.OnProgress(done, total, item.InputPath, item.Succeeded);
-                                        } catch (Exception ex) { /* best-effort: isolate optional callback/listener failure */ }
-                                    }
-                                }
-                            } finally {
-                                Semaphore.Release(doneSem);
-                            }
-                        });
+                        started = Thread.Start(worker.Run);
                     } finally {
                         if (started) {
                             startedWorkers = startedWorkers + 1;
@@ -157,7 +185,7 @@ public class VideoBatch {
         return paths;
     }
 
-    private static VideoBatchItemResult ProcessOne(string inputPath, string outputPath, VideoBatchOptions opt) {
+    internal static VideoBatchItemResult ProcessOne(string inputPath, string outputPath, VideoBatchOptions opt) {
         VideoBatchItemResult res = new VideoBatchItemResult();
         res.InputPath = inputPath;
         res.OutputPath = outputPath;

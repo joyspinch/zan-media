@@ -12,6 +12,7 @@ namespace Zan.Media;
 // - 有音轨时以 zan_audio 流式音频硬件时钟为主时钟（Audio Master Clock），
 //   无音轨或无音频设备时自动切换单调系统时钟（Environment.TickCount64）；
 // - 双缓冲帧交换 + 递增 FrameVersion，UI 线程仅在有新帧时拷贝到纹理键。
+[ThreadSafe]
 public class MediaPlaybackSession : IDisposable {
     private string sourceUrl = "";
     private VideoDecoder decoder = null;
