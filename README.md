@@ -4,7 +4,7 @@ Cross-platform zero-FFmpeg native OS hardware video/audio decoding (Windows Medi
 
 ## Local development
 
-Place this checkout at `packages/Zan.Media` in your Zan project. The package manifest is [zan.pkg](zan.pkg) and the sources are under [src/](src/).
+Place this checkout at `.zan-packages/Zan.Media` in your Zan project. The package manifest is [zan.pkg](zan.pkg) and the sources are under [src/](src/).
 
 Direct dependencies
 
