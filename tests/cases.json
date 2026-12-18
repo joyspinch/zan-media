@@ -1,0 +1,7 @@
+{
+  "video_pipeline": {
+    "arc": true,
+    "out": "tests/conformance/video_pipeline.out",
+    "src": "tests/conformance/video_pipeline.zan"
+  }
+}
