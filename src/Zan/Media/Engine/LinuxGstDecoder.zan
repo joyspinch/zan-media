@@ -1,4 +1,4 @@
-#if LINUX
+#if LINUX && !ANDROID && !OHOS
 using System;
 using System.IO;
 using System.Threading;
