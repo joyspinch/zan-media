@@ -115,12 +115,23 @@ public class Y4mDecoder : IDisposable {
         return lower.EndsWith(".y4m");
     }
 
+    private const long MaxFileBytes = 536870912L; // 512 MiB
+
     public static Y4mDecoder Open(string path) {
         if (path == null || path.Length == 0 || !File.Exists(path)) {
             return null;
         }
-        byte[] bytes = File.ReadAllBytes(path);
-        if (bytes == null || bytes.Length < 16) {
+        long sz = File.GetSize64(path);
+        if (sz < 16L || sz > MaxFileBytes) {
+            return null;
+        }
+        byte[] bytes = null;
+        try {
+            bytes = File.ReadAllBytes(path);
+        } catch (Exception) {
+            return null;
+        }
+        if (bytes == null || bytes.Length < 16 || (long)bytes.Length > MaxFileBytes) {
             return null;
         }
         return OpenBytes(bytes);
