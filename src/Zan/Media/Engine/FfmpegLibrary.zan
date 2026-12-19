@@ -646,7 +646,7 @@ public static class FfmpegLibrary {
         if (p == (nint)0) {
             return "";
         }
-        string s = Marshal.PtrToStringUtf8(p);
+        string? s = Marshal.PtrToStringUtf8(p);
         return s == null ? "" : s;
     }
 
