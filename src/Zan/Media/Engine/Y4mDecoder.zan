@@ -320,38 +320,21 @@ public class Y4mDecoder : IDisposable {
         int baseOff = this.frameOffsets[this.currentFrameIndex];
         int uOff = baseOff + this.yBytes;
         int vOff = uOff + this.uvBytes;
-        int srcW = this.width;
-        int srcH = this.height;
-        int cMode = this.chromaMode;
-        bool isFull = this.fullRange;
-        int cw = this.chromaW;
-        byte[] buf = this.data;
-
-        bool sameSize = (dstW == srcW && dstH == srcH);
-        Span<uint> outSpan = new Span<uint>(dst, dstStride * dstH);
-
-        for (int dy = 0; dy < dstH; dy = dy + 1) {
-            int sy = sameSize ? dy : (int)(((long)dy * (long)srcH) / (long)dstH);
-            int yRow = baseOff + sy * srcW;
-            int cy = cMode == Chroma420 ? (sy >> 1) : sy;
-            int uvRow = cy * cw;
-            int dstRow = dy * dstStride;
-
-            for (int dx = 0; dx < dstW; dx = dx + 1) {
-                int sx = sameSize ? dx : (int)(((long)dx * (long)srcW) / (long)dstW);
-                int yv = (int)buf[yRow + sx];
-                int uv = 128;
-                int vv = 128;
-                if (cMode != ChromaMono) {
-                    int cx = cMode == Chroma444 ? sx : (sx >> 1);
-                    int cIdx = uvRow + cx;
-                    uv = (int)buf[uOff + cIdx];
-                    vv = (int)buf[vOff + cIdx];
-                }
-                outSpan[dstRow + dx] = YuvToArgb32(yv, uv, vv, isFull);
-            }
-        }
-        return true;
+        nint srcBase = (nint)this.data;
+        int fmt = 1;
+        if (this.chromaMode == Chroma422) { fmt = 3; }
+        else if (this.chromaMode == Chroma444) { fmt = 4; }
+        else if (this.chromaMode == ChromaMono) { fmt = 5; }
+        int cs = this.fullRange ? 1 : 0;
+        nint uPtr = fmt == 5 ? (nint)0 : (srcBase + (nint)uOff);
+        nint vPtr = fmt == 5 ? (nint)0 : (srcBase + (nint)vOff);
+        return YuvColorConvert.ConvertStridedToArgb(
+            fmt, cs,
+            srcBase + (nint)baseOff, this.width,
+            uPtr, this.chromaW,
+            vPtr, this.chromaW,
+            this.width, this.height,
+            dst, dstW, dstH, dstStride);
     }
 
     // 零 CPU 转色拷贝当前 YUV420 平面（3 次连续块拷贝直接送往 GPU 着色器）。
@@ -408,28 +391,6 @@ public class Y4mDecoder : IDisposable {
 
     public void Dispose() {
         this.Close();
-    }
-
-    private static uint YuvToArgb32(int y, int u, int v, bool fullRange) {
-        int r;
-        int g;
-        int b;
-        int d = u - 128;
-        int e = v - 128;
-        if (fullRange) {
-            r = y + ((359 * e + 128) >> 8);
-            g = y - ((88 * d + 183 * e + 128) >> 8);
-            b = y + ((454 * d + 128) >> 8);
-        } else {
-            int c = y - 16;
-            r = (298 * c + 409 * e + 128) >> 8;
-            g = (298 * c - 100 * d - 208 * e + 128) >> 8;
-            b = (298 * c + 516 * d + 128) >> 8;
-        }
-        if (r < 0) { r = 0; } else if (r > 255) { r = 255; }
-        if (g < 0) { g = 0; } else if (g > 255) { g = 255; }
-        if (b < 0) { b = 0; } else if (b > 255) { b = 255; }
-        return 0xFF000000U | ((uint)r << 16) | ((uint)g << 8) | (uint)b;
     }
 
     private static bool MatchAscii(byte[] data, int offset, string text) {
