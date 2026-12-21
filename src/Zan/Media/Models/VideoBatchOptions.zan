@@ -36,3 +36,5 @@ public class VideoBatchOptions {
     public int Concurrency = 1;
     public VideoBatchProgressCallback OnProgress = null;
 }
+
+public delegate void VideoBatchProgressCallback(int completed, int total, string inputPath, bool succeeded);
