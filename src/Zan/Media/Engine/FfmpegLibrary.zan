@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using System.Threading;
 
 namespace Zan.Media.Engine;
@@ -272,15 +273,9 @@ public static class FfmpegLibrary {
                 if (TryDirLocked(exeDir)) {
                     return true;
                 }
-#if WINDOWS
-                if (TryDirLocked(exeDir + "\\ffmpeg")) {
+                if (TryDirLocked(Path.Combine(exeDir, "ffmpeg"))) {
                     return true;
                 }
-#else
-                if (TryDirLocked(exeDir + "/ffmpeg")) {
-                    return true;
-                }
-#endif
             }
 
             // 4. Default OS library search path (PATH / LD_LIBRARY_PATH / DYLD_LIBRARY_PATH)
@@ -372,7 +367,7 @@ public static class FfmpegLibrary {
         while (cleanDir.Length > 1 && (cleanDir.EndsWith("\\") || cleanDir.EndsWith("/"))) {
             cleanDir = cleanDir.Substring(0, cleanDir.Length - 1);
         }
-        return cleanDir + "\\" + fname;
+        return Path.Combine(cleanDir, fname);
 #elif APPLE
         string fname = hasVer ? ("lib" + baseName + "." + ver + ".dylib") : ("lib" + baseName + ".dylib");
         if (!hasDir) {
