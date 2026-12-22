@@ -326,21 +326,27 @@ internal class WindowsMfH264Decoder : IDisposable {
                 // GetOutputAvailableType = slot 14
                 int hr = NativeMemory.Invoke<int>(VtblFn(this.mft, 14), this.mft, 0U, i, ref outMt);
                 if (hr < 0 || outMt == (nint)0) { break; }
-                bool isNv12 = false;
-                // IMFAttributes::GetGUID = slot 10
-                if (NativeMemory.Invoke<int>(VtblFn(outMt, 10), outMt, GuidPtr(GuidSubtype), subBuf) >= 0) {
-                    isNv12 = GuidEquals(subBuf, GuidPtr(GuidVideoNv12));
-                }
-                if (isNv12) {
-                    int setHr = NativeMemory.Invoke<int>(VtblFn(this.mft, 16), this.mft, 0U, outMt, 0U);
-                    if (setHr >= 0) {
-                        this.ReadOutputMediaType(outMt);
-                        ComRelease(outMt);
-                        this.RefreshOutputStreamInfo();
-                        return true;
+                bool matched = false;
+                try {
+                    bool isNv12 = false;
+                    // IMFAttributes::GetGUID = slot 10
+                    if (NativeMemory.Invoke<int>(VtblFn(outMt, 10), outMt, GuidPtr(GuidSubtype), subBuf) >= 0) {
+                        isNv12 = GuidEquals(subBuf, GuidPtr(GuidVideoNv12));
                     }
+                    if (isNv12) {
+                        int setHr = NativeMemory.Invoke<int>(VtblFn(this.mft, 16), this.mft, 0U, outMt, 0U);
+                        if (setHr >= 0) {
+                            this.ReadOutputMediaType(outMt);
+                            matched = true;
+                        }
+                    }
+                } finally {
+                    ComRelease(outMt);
                 }
-                ComRelease(outMt);
+                if (matched) {
+                    this.RefreshOutputStreamInfo();
+                    return true;
+                }
             }
             return false;
         } finally {
@@ -362,15 +368,18 @@ internal class WindowsMfH264Decoder : IDisposable {
         // 读取 MF_MT_MINIMUM_DISPLAY_APERTURE（裁剪 1088->1080 / 192->180 等 16px 宏块对齐边缘）
         nint areaBuf = NativeMemory.Alloc(16);
         if (areaBuf != (nint)0) {
-            uint gotLen = 0U;
-            // IMFAttributes::GetBlob = slot 15
-            if (NativeMemory.Invoke<int>(VtblFn(mt, 15), mt, GuidPtr(GuidMinAperture), areaBuf, 16U, ref gotLen) >= 0 && gotLen >= 16U) {
-                int visW = Marshal.ReadInt32(areaBuf, 8);
-                int visH = Marshal.ReadInt32(areaBuf, 12);
-                if (visW > 0 && visW <= this.width) { this.width = visW; }
-                if (visH > 0 && visH <= this.codedHeight) { this.height = visH; }
+            try {
+                uint gotLen = 0U;
+                // IMFAttributes::GetBlob = slot 15
+                if (NativeMemory.Invoke<int>(VtblFn(mt, 15), mt, GuidPtr(GuidMinAperture), areaBuf, 16U, ref gotLen) >= 0 && gotLen >= 16U) {
+                    int visW = Marshal.ReadInt32(areaBuf, 8);
+                    int visH = Marshal.ReadInt32(areaBuf, 12);
+                    if (visW > 0 && visW <= this.width) { this.width = visW; }
+                    if (visH > 0 && visH <= this.codedHeight) { this.height = visH; }
+                }
+            } finally {
+                NativeMemory.Free(areaBuf);
             }
-            NativeMemory.Free(areaBuf);
         }
         if (this.width > 0 && this.height > 0) {
             this.metadata.Width = this.width;
@@ -394,15 +403,18 @@ internal class WindowsMfH264Decoder : IDisposable {
     private void RefreshOutputStreamInfo() {
         nint info = NativeMemory.Alloc(16);
         if (info == (nint)0) { return; }
-        NativeMemory.Fill(info, 0, 16);
-        // GetOutputStreamInfo = slot 7
-        if (NativeMemory.Invoke<int>(VtblFn(this.mft, 7), this.mft, 0U, info) >= 0) {
-            uint flags = (uint)Marshal.ReadInt32(info, 0);
-            int cbSize = Marshal.ReadInt32(info, 4);
-            this.mftProvidesSamples = (flags & OutputFlagProvidesSamples) != 0U;
-            this.outputBufBytes = cbSize > 0 ? cbSize : (this.width * this.height * 3 / 2);
+        try {
+            NativeMemory.Fill(info, 0, 16);
+            // GetOutputStreamInfo = slot 7
+            if (NativeMemory.Invoke<int>(VtblFn(this.mft, 7), this.mft, 0U, info) >= 0) {
+                uint flags = (uint)Marshal.ReadInt32(info, 0);
+                int cbSize = Marshal.ReadInt32(info, 4);
+                this.mftProvidesSamples = (flags & OutputFlagProvidesSamples) != 0U;
+                this.outputBufBytes = cbSize > 0 ? cbSize : (this.width * this.height * 3 / 2);
+            }
+        } finally {
+            NativeMemory.Free(info);
         }
-        NativeMemory.Free(info);
     }
 
     private bool ProbeFirstFrame() {
