@@ -8,7 +8,7 @@ namespace Zan.Media.Engine;
 // 零打包体积增量（0 KB）Linux 桌面原生解码器：
 // 动态加载系统自带 libgstreamer-1.0.so.0 + libgstapp-1.0.so.0（自动利用 VA-API / NVDEC 硬解），
 // 输出 NV12 平面帧直通 OpenGL 3.3 NV12 着色器；未装 GStreamer 的极简 Linux 服务器自动回退 FFmpeg。
-public class LinuxGstDecoder : IDisposable {
+internal class LinuxGstDecoder : IDisposable {
     private const int GstStateNull = 1;
     private const int GstStatePlaying = 4;
     private const int GstFormatTime = 3;

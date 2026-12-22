@@ -7,7 +7,7 @@ namespace Zan.Media.Engine;
 // 全平台共享 YUV420P / NV12 / YUV422P / YUV444P / Mono -> ARGB32 整数定点数多核转色器。
 // format: 1=YUV420P, 2=NV12, 3=YUV422P, 4=YUV444P, 5=Mono(Y8)。
 // colorSpace: 0=BT.601 Limited, 1=BT.601 Full, 2=BT.709 Limited, 3=BT.709 Full。
-public static class YuvColorConvert {
+internal static class YuvColorConvert {
     private const long ParallelMinPixels = 65536L;
     private const int ParallelMinRows = 32;
 

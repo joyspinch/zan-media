@@ -9,7 +9,7 @@ namespace Zan.Media.Engine;
 // 纯 Zan RtspH264StreamSource（RFC 6184 H.264 + RFC 7798 H.265）+ Apple VideoToolbox
 // （CMVideoFormatDescription + VTDecompressionSession），直接输出 NV12 CVPixelBuffer
 // 直通 Metal / OpenGL NV12 着色器管线。
-public class AppleVtRtspDecoder : IDisposable {
+internal class AppleVtRtspDecoder : IDisposable {
     private const uint PixFmt420v = 0x34323076U; // '420v' NV12
     private const int MaxSlots = 32;
 

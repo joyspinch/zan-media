@@ -6,7 +6,7 @@ namespace Zan.Media.Engine;
 
 // Zero-header runtime dynamic loader and typed C API bridge for FFmpeg 5/6/7/8
 // shared libraries (libavutil, libavcodec, libavformat, libswscale, libswresample).
-public static class FfmpegLibrary {
+internal static class FfmpegLibrary {
     // ABI-stable FFmpeg enum/macro constants across FFmpeg 5.1 / 6 / 7 / 8.
     internal const int AvMediaTypeVideo = 0;
     internal const int AvMediaTypeAudio = 1;

@@ -11,7 +11,7 @@ namespace Zan.Media.Engine;
 // 跨平台纯 Zan RTSP/1.0 + RTP-over-TCP + RFC 6184 H.264 Annex-B 解封装拉流源（零原生 DLL）。
 // 为 Windows MF MFT / macOS VideoToolbox / Android MediaCodec / Linux 原生硬解器提供标准
 // Annex-B 访问单元（Access Unit，含 SPS/PPS 缓存自动前置），让 rtsp:// 真机监控流零 FFmpeg 直出。
-public class RtspH264StreamSource : IDisposable {
+internal class RtspH264StreamSource : IDisposable {
     private nint sock = (nint)(0 - 1);
     private string host = "";
     private int port = 554;

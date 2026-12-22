@@ -9,7 +9,7 @@ namespace Zan.Media.Engine;
 // 基于系统内置 libnative_media_avsource.so + libnative_media_avdemuxer.so + libnative_media_vdec.so
 // （OH_AVDemuxer + OH_VideoDecoder），支持本地/HTTP 文件与纯 Zan RtspH264StreamSource 实时
 // RTSP H.264/H.265，输出 NV12 平面帧直通 GLES 3.0 NV12 着色器。
-public class OhosAvCodecDecoder : IDisposable {
+internal class OhosAvCodecDecoder : IDisposable {
     private const int AvPixelFormatNv12 = 1;
     private const int MaxSlots = 16;
 

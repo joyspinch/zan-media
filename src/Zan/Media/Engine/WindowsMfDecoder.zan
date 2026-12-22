@@ -8,7 +8,7 @@ namespace Zan.Media.Engine;
 // 零 FFmpeg、零额外 DLL（0 KB 发布增量）Windows 原生硬件视频解码器：
 // 基于系统内置 Media Foundation（mfplat.dll + mfreadwrite.dll + ole32.dll），
 // 启用 DXVA 硬件变换并直接输出 NV12 平面帧，直通 GPU NV12 着色器渲染管线。
-public class WindowsMfDecoder : IDisposable {
+internal class WindowsMfDecoder : IDisposable {
     // MF_VERSION = (MF_SDK_VERSION=0x0002 << 16) | MF_API_VERSION=0x0070
     private const uint MfVersion = 0x00020070U;
     private const uint StreamAny = 0xFFFFFFFEU;

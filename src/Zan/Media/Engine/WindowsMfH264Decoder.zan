@@ -7,7 +7,7 @@ namespace Zan.Media.Engine;
 // 零 FFmpeg Windows 原生 RTSP H.264 硬件/低延迟解码器：
 // 纯 Zan RtspH264StreamSource（RTP-over-TCP Annex-B）+ 系统内置 CLSID_CMSH264DecoderMFT（IMFTransform），
 // 直接输出紧凑 NV12 平面帧，直通 GPU NV12 着色器渲染管线（0 KB 外部 DLL）。
-public class WindowsMfH264Decoder : IDisposable {
+internal class WindowsMfH264Decoder : IDisposable {
     private const uint MfVersion = 0x00020070U;
     private const uint ClsCtxInprocServer = 1U;
     private const int HrStreamChange = -1072861855;   // 0xC00D6D61 MF_E_TRANSFORM_STREAM_CHANGE

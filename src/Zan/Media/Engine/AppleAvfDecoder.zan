@@ -8,7 +8,7 @@ namespace Zan.Media.Engine;
 // 基于系统内置 AVFoundation + CoreMedia + CoreVideo（AVAssetReader），
 // 直接请求 kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange ('420v' = NV12) 硬解输出，
 // 零 CPU 转色直通 Metal / OpenGL NV12 着色器管线。
-public class AppleAvfDecoder : IDisposable {
+internal class AppleAvfDecoder : IDisposable {
     private const uint PixFmt420v = 0x34323076U; // '420v' NV12 limited range
 
     private static int sInitLock = 0;

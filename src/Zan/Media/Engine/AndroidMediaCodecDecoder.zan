@@ -8,7 +8,7 @@ namespace Zan.Media.Engine;
 // 基于系统内置 libmediandk.so（AMediaExtractor + AMediaCodec，API 21+），
 // 同时支持本地/HTTP 容器与纯 Zan RtspH264StreamSource 实时 RTSP H.264 硬解，
 // 输出 NV12 / YUV420P 平面帧直通 GLES 3.0 YUV 着色器。
-public class AndroidMediaCodecDecoder : IDisposable {
+internal class AndroidMediaCodecDecoder : IDisposable {
     private const int ColorFormatYuv420Planar = 19;
     private const int ColorFormatYuv420SemiPlanar = 21;
     private const int InfoOutputBuffersChanged = -3;
