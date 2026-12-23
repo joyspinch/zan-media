@@ -1,0 +1,162 @@
+using System;
+using System.Text;
+using Zan.Drawing;
+using Zan.Media;
+using Zan.Media.Engine;
+
+namespace MediaHeadlessRoundtripTest;
+
+public class Program {
+    private static int failures = 0;
+
+    private static void Check(bool cond, string label) {
+        if (!cond) {
+            failures = failures + 1;
+            Console.WriteLine("FAIL: " + label);
+        }
+    }
+
+    private static byte[] BuildSyntheticY4m(int w, int h, int frames) {
+        string hdr = "YUV4MPEG2 W" + Convert.ToString(w) + " H" + Convert.ToString(h) + " F25:1 Ip A1:1 C420jpeg\n";
+        byte[] hdrBytes = Encoding.UTF8.GetBytes(hdr);
+        byte[] frameTag = Encoding.UTF8.GetBytes("FRAME\n");
+        int ySize = w * h;
+        int uvSize = (w / 2) * (h / 2);
+        int oneFrameTotal = frameTag.Length + ySize + uvSize * 2;
+        byte[] buf = new byte[hdrBytes.Length + frames * oneFrameTotal];
+        int pos = 0;
+        for (int i = 0; i < hdrBytes.Length; i = i + 1) {
+            buf[pos] = hdrBytes[i];
+            pos = pos + 1;
+        }
+        for (int f = 0; f < frames; f = f + 1) {
+            for (int i = 0; i < frameTag.Length; i = i + 1) {
+                buf[pos] = frameTag[i];
+                pos = pos + 1;
+            }
+            byte yVal = (byte)(32 + f * 50);
+            byte uVal = (byte)(128);
+            byte vVal = (byte)(128);
+            for (int i = 0; i < ySize; i = i + 1) {
+                buf[pos] = yVal;
+                pos = pos + 1;
+            }
+            for (int i = 0; i < uvSize; i = i + 1) {
+                buf[pos] = uVal;
+                pos = pos + 1;
+            }
+            for (int i = 0; i < uvSize; i = i + 1) {
+                buf[pos] = vVal;
+                pos = pos + 1;
+            }
+        }
+        return buf;
+    }
+
+    private static void TestY4mDecodeSeekAndArgbReadback() {
+        byte[] y4m = BuildSyntheticY4m(16, 16, 4);
+        Check(Y4mDecoder.IsY4mPath("clip.Y4M") && !Y4mDecoder.IsY4mPath("clip.mp4"), "y4m extension detect");
+
+        using (Y4mDecoder dec = Y4mDecoder.OpenBytes(y4m)) {
+            if (dec == null) { Check(false, "y4m dec null"); return; }
+            Check(dec.SupportsYuv420, "y4m open bytes");
+            VideoMetadata meta = dec.Metadata;
+            Check(meta != null && meta.Width == 16 && meta.Height == 16, "y4m dimensions 16x16");
+            Check(meta != null && meta.FpsNum == 25 && meta.FpsDen == 1 && meta.FrameCount == 4L && meta.DurationMs == 160L, "y4m timing metadata");
+
+            nint argbBuf = NativeMemory.Alloc((ulong)(16 * 16 * 4));
+            try {
+                int[] lumas = new int[4];
+                for (int f = 0; f < 4; f = f + 1) {
+                    VideoStepResult sr = dec.Step();
+                    Check(sr == VideoStepResult.VideoFrame && dec.HasCurrentFrame, "y4m step frame " + Convert.ToString(f));
+                    Check(dec.CopyVideoArgb(argbBuf, 16, 16, 16), "y4m copy argb " + Convert.ToString(f));
+                    uint px = NativeMemory.Read<uint>(argbBuf);
+                    lumas[f] = (int)((px >> 16) & 255U);
+                }
+                Check(lumas[0] < lumas[1] && lumas[1] < lumas[2] && lumas[2] < lumas[3], "monotonic frame luma ramp");
+                Check(dec.Step() == VideoStepResult.Eof, "y4m eof after 4 frames");
+
+                Check(dec.SeekMs(80L), "y4m seek 80ms");
+                Check(dec.Step() == VideoStepResult.VideoFrame && dec.CopyVideoArgb(argbBuf, 16, 16, 16), "y4m decode after seek");
+                int seekLuma = (int)((NativeMemory.Read<uint>(argbBuf) >> 16) & 255U);
+                Check(seekLuma == lumas[2], "y4m seek exact frame 2 pixel");
+            } finally {
+                NativeMemory.Free(argbBuf);
+            }
+        }
+        Console.WriteLine("y4m_decode_seek=ok");
+    }
+
+    private static void TestYuvFrameBufferAndColorConvert() {
+        using (YuvFrameBuffer fb420 = new YuvFrameBuffer()) {
+            Check(fb420.EnsureAllocated(YuvFrameBuffer.FormatYuv420, 8, 8), "alloc yuv420");
+            fb420.ColorSpace = YuvFrameBuffer.ColorSpaceBt601Full;
+            for (int i = 0; i < 64; i = i + 1) {
+                NativeMemory.At<byte>(fb420.YPtr, (long)i) = (byte)200;
+            }
+            for (int i = 0; i < 16; i = i + 1) {
+                NativeMemory.At<byte>(fb420.UPtr, (long)i) = (byte)128;
+                NativeMemory.At<byte>(fb420.VPtr, (long)i) = (byte)128;
+            }
+            ImageBuffer img = new ImageBuffer(8, 8);
+            Check(fb420.CopyToArgbBuffer(img), "yuv420 to ImageBuffer");
+            uint c = (uint)img.GetPixel(4, 4);
+            int r = (int)((c >> 16) & 255U);
+            int g = (int)((c >> 8) & 255U);
+            int b = (int)(c & 255U);
+            Check(r >= 198 && r <= 202 && g >= 198 && g <= 202 && b >= 198 && b <= 202, "neutral gray 200 accuracy");
+        }
+
+        using (YuvFrameBuffer fbNv12 = new YuvFrameBuffer()) {
+            Check(fbNv12.EnsureAllocated(YuvFrameBuffer.FormatNv12, 8, 8), "alloc nv12");
+            fbNv12.ColorSpace = YuvFrameBuffer.ColorSpaceBt709Limited;
+            for (int i = 0; i < 64; i = i + 1) {
+                NativeMemory.At<byte>(fbNv12.YPtr, (long)i) = (byte)235;
+            }
+            for (int i = 0; i < 32; i = i + 1) {
+                NativeMemory.At<byte>(fbNv12.UPtr, (long)i) = (byte)128;
+            }
+            ImageBuffer img2 = new ImageBuffer(8, 8);
+            Check(fbNv12.CopyToArgbBuffer(img2), "nv12 to ImageBuffer");
+            uint white = (uint)img2.GetPixel(2, 2);
+            Check(((white >> 16) & 255U) >= 250U && ((white >> 8) & 255U) >= 250U && (white & 255U) >= 250U, "bt709 white 235->255");
+        }
+        Console.WriteLine("yuv_convert=ok");
+    }
+
+    private static void TestWatermarkKinematicsAndTimecode() {
+        Check(VideoWatermark.FormatTimeCode(3661000L) == "01:01:01", "timecode 01:01:01");
+        VideoWatermark wmPure = VideoWatermark.CreateStatic("CONFIDENTIAL", VideoWatermarkAnchor.TopLeft, 80);
+        Check(wmPure != null && !wmPure.IsDynamic() && wmPure.EffectiveAlpha255() == 204, "pure static watermark alpha");
+        VideoWatermark wmStatic = VideoWatermark.CreateStatic("UID:{time}/{duration}", VideoWatermarkAnchor.BottomRight, 80);
+        if (wmStatic == null) { Check(false, "wmStatic null"); return; }
+        Check(wmStatic.IsDynamic() && wmStatic.EffectiveAlpha255() == 204, "timecode watermark dynamic detection");
+        string txt = wmStatic.ResolveText(65000L, 120000L);
+        Check(txt.Contains("01:05") && txt.Contains("02:00"), "watermark placeholder resolve");
+
+        int sx = 0;
+        int sy = 0;
+        wmStatic.ComputePosition(0, 0, 1280, 720, 160, 40, 1000L, 20, 16, 0, out sx, out sy);
+        Check(sx == 1100 && sy == 664, "bottom-right anchor coords");
+
+        VideoWatermark wmBounce = VideoWatermark.CreateBounce("LIVE", 60, 120);
+        if (wmBounce == null) { Check(false, "wmBounce null"); return; }
+        Check(wmBounce.IsDynamic(), "bounce dynamic");
+        int bx1 = 0;
+        int by1 = 0;
+        int bx2 = 0;
+        int by2 = 0;
+        wmBounce.ComputePosition(0, 0, 640, 360, 80, 30, 0L, 10, 10, 120, out bx1, out by1);
+        wmBounce.ComputePosition(0, 0, 640, 360, 80, 30, 1500L, 10, 10, 120, out bx2, out by2);
+        Check((bx1 != bx2 || by1 != by2) && bx2 >= 10 && bx2 <= 550 && by2 >= 10 && by2 <= 320, "bounce motion within safe margins");
+        Console.WriteLine("watermark=ok");
+    }
+
+    public static void Main() {
+        TestY4mDecodeSeekAndArgbReadback();
+        TestYuvFrameBufferAndColorConvert();
+        TestWatermarkKinematicsAndTimecode();
+        Console.WriteLine("failures=" + Convert.ToString(failures));
+    }
+}

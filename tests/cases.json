@@ -1,4 +1,9 @@
 {
+  "media_headless_roundtrip": {
+    "arc": true,
+    "out": "tests/conformance/media_headless_roundtrip.out",
+    "src": "tests/conformance/media_headless_roundtrip.zan"
+  },
   "video_pipeline": {
     "arc": true,
     "out": "tests/conformance/video_pipeline.out",
