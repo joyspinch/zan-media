@@ -618,19 +618,21 @@ internal class RtspH264StreamSource : IDisposable {
     }
 
     private void EnsureFuaCap(int needed) {
-        if (this.fuaBuf.Length >= needed) { return; }
-        int cap = this.fuaBuf.Length;
-        while (cap < needed) { cap = cap * 2; }
-        byte[] nb = new byte[cap];
+        if (needed <= 0 || this.fuaBuf.Length >= needed) { return; }
+        long cap = this.fuaBuf.Length > 0 ? (long)this.fuaBuf.Length : 256L;
+        while (cap < (long)needed) { cap = cap * 2L; }
+        if (cap > 2147483647L) { cap = (long)needed; }
+        byte[] nb = new byte[(int)cap];
         if (this.fuaLen > 0) { NativeMemory.Copy((nint)nb, (nint)this.fuaBuf, this.fuaLen); }
         this.fuaBuf = nb;
     }
 
     private void EnsureAuCap(int needed) {
-        if (this.auBuf.Length >= needed) { return; }
-        int cap = this.auBuf.Length;
-        while (cap < needed) { cap = cap * 2; }
-        byte[] nb = new byte[cap];
+        if (needed <= 0 || this.auBuf.Length >= needed) { return; }
+        long cap = this.auBuf.Length > 0 ? (long)this.auBuf.Length : 256L;
+        while (cap < (long)needed) { cap = cap * 2L; }
+        if (cap > 2147483647L) { cap = (long)needed; }
+        byte[] nb = new byte[(int)cap];
         if (this.auLen > 0) { NativeMemory.Copy((nint)nb, (nint)this.auBuf, this.auLen); }
         this.auBuf = nb;
     }
