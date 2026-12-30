@@ -1,8 +1,4 @@
-using System;
 using System.Collections.Generic;
-using System.IO;
-using System.Threading;
-using Zan.Drawing;
 using Zan.Drawing.Imaging;
 
 namespace Zan.Media;
@@ -37,4 +33,3 @@ public class VideoBatchOptions {
     public VideoBatchProgressCallback? OnProgress = null;
 }
 
-public delegate void VideoBatchProgressCallback(int completed, int total, string inputPath, bool succeeded);

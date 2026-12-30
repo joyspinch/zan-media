@@ -1,9 +1,3 @@
-using System;
-using System.Collections.Generic;
-using System.IO;
-using System.Threading;
-using Zan.Drawing;
-using Zan.Drawing.Imaging;
 
 namespace Zan.Media;
 

@@ -1,0 +1,4 @@
+
+namespace Zan.Media;
+
+public delegate void VideoBatchProgressCallback(int completed, int total, string inputPath, bool succeeded);

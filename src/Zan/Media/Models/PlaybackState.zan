@@ -1,9 +1,3 @@
-using System;
-using System.Diagnostics;
-using System.Threading;
-using Zan.Drawing;
-using Zan.Drawing.Imaging;
-using Zan.Desktop.Media;
 
 namespace Zan.Media;
 
