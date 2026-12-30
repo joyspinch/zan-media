@@ -222,7 +222,7 @@ public class MediaPlaybackSession : IDisposable {
         this.useAudioClock = false;
         if (this.enableAudioOutput && dec.Info.HasAudio && dec.Info.AudioSampleRate > 0) {
             if (Audio.IsOpen() || Audio.Open()) {
-                AudioStream stream = AudioStream.Create(dec.Info.AudioSampleRate, 2, 1000);
+                AudioStream? stream = AudioStream.Create(dec.Info.AudioSampleRate, 2, 1000);
                 if (stream != null && stream.IsValid) {
                     stream.SetGain(this.volume);
                     stream.SetSpeed(this.speed);
