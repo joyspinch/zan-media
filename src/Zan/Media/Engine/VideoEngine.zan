@@ -11,8 +11,8 @@ public static class VideoEngine {
     private const int IndexMask = 0xFFFFF;
 
     private static int sTableLock = 0;
-    private static VideoPlayer[] sSlots = null;
-    private static int[] sGenerations = null;
+    private static VideoPlayer[]? sSlots = null;
+    private static int[]? sGenerations = null;
 
     private static void AcquireTableLock() {
         while (true) {
@@ -39,14 +39,14 @@ public static class VideoEngine {
                 sGenerations = new int[InitialCapacity];
             }
             int freeIdx = -1;
-            for (int i = 0; i < sSlots.Length; i = i + 1) {
+            for (int i = 0; i < sSlots!.Length; i = i + 1) {
                 if (sSlots[i] == null) {
                     freeIdx = i;
                     break;
                 }
             }
             if (freeIdx < 0) {
-                int oldCap = sSlots.Length;
+                int oldCap = sSlots!.Length;
                 if (oldCap >= IndexMask) {
                     return (nint)0;
                 }
@@ -77,7 +77,7 @@ public static class VideoEngine {
         }
     }
 
-    private static VideoPlayer LookupHandle(nint handle) {
+    private static VideoPlayer? LookupHandle(nint handle) {
         long raw = (long)handle;
         if (raw <= 0L) {
             return null;
@@ -101,7 +101,7 @@ public static class VideoEngine {
         }
     }
 
-    private static VideoPlayer RemoveHandle(nint handle) {
+    private static VideoPlayer? RemoveHandle(nint handle) {
         long raw = (long)handle;
         if (raw <= 0L) {
             return null;
@@ -155,7 +155,7 @@ public static class VideoEngine {
             FfmpegLibrary.SetLastError("empty url");
             return (nint)0;
         }
-        VideoPlayer player = VideoPlayer.Open(url);
+        VideoPlayer? player = VideoPlayer.Open(url);
         if (player == null) {
             return (nint)0;
         }
@@ -169,69 +169,69 @@ public static class VideoEngine {
     }
 
     public static void Close(nint handle) {
-        VideoPlayer player = RemoveHandle(handle);
+        VideoPlayer? player = RemoveHandle(handle);
         if (player != null) {
             player.Close();
         }
     }
 
     public static int Width(nint handle) {
-        VideoPlayer p = LookupHandle(handle);
+        VideoPlayer? p = LookupHandle(handle);
         return p != null ? p.Metadata.Width : 0;
     }
 
     public static int Height(nint handle) {
-        VideoPlayer p = LookupHandle(handle);
+        VideoPlayer? p = LookupHandle(handle);
         return p != null ? p.Metadata.Height : 0;
     }
 
     public static long DurationMs(nint handle) {
-        VideoPlayer p = LookupHandle(handle);
+        VideoPlayer? p = LookupHandle(handle);
         return p != null ? p.Metadata.DurationMs : 0L;
     }
 
     public static int FpsNum(nint handle) {
-        VideoPlayer p = LookupHandle(handle);
+        VideoPlayer? p = LookupHandle(handle);
         return p != null ? p.Metadata.FpsNum : 0;
     }
 
     public static int FpsDen(nint handle) {
-        VideoPlayer p = LookupHandle(handle);
+        VideoPlayer? p = LookupHandle(handle);
         return p != null ? p.Metadata.FpsDen : 1;
     }
 
     public static long Bitrate(nint handle) {
-        VideoPlayer p = LookupHandle(handle);
+        VideoPlayer? p = LookupHandle(handle);
         return p != null ? p.Metadata.Bitrate : 0L;
     }
 
     public static long FrameCount(nint handle) {
-        VideoPlayer p = LookupHandle(handle);
+        VideoPlayer? p = LookupHandle(handle);
         return p != null ? p.Metadata.FrameCount : 0L;
     }
 
     public static bool HasVideo(nint handle) {
-        VideoPlayer p = LookupHandle(handle);
+        VideoPlayer? p = LookupHandle(handle);
         return p != null && p.Metadata.HasVideo;
     }
 
     public static bool HasAudio(nint handle) {
-        VideoPlayer p = LookupHandle(handle);
+        VideoPlayer? p = LookupHandle(handle);
         return p != null && p.Metadata.HasAudio;
     }
 
     public static int AudioSampleRate(nint handle) {
-        VideoPlayer p = LookupHandle(handle);
+        VideoPlayer? p = LookupHandle(handle);
         return p != null ? p.Metadata.AudioSampleRate : 0;
     }
 
     public static int AudioChannels(nint handle) {
-        VideoPlayer p = LookupHandle(handle);
+        VideoPlayer? p = LookupHandle(handle);
         return (p != null && p.Metadata.HasAudio) ? p.Metadata.AudioChannels : 0;
     }
 
     public static string VideoCodec(nint handle) {
-        VideoPlayer p = LookupHandle(handle);
+        VideoPlayer? p = LookupHandle(handle);
         if (p == null || p.Metadata.VideoCodec == null) {
             return "";
         }
@@ -239,7 +239,7 @@ public static class VideoEngine {
     }
 
     public static string AudioCodec(nint handle) {
-        VideoPlayer p = LookupHandle(handle);
+        VideoPlayer? p = LookupHandle(handle);
         if (p == null || p.Metadata.AudioCodec == null) {
             return "";
         }
@@ -247,7 +247,7 @@ public static class VideoEngine {
     }
 
     public static int Step(nint handle) {
-        VideoPlayer p = LookupHandle(handle);
+        VideoPlayer? p = LookupHandle(handle);
         if (p == null) {
             return -1;
         }
@@ -255,7 +255,7 @@ public static class VideoEngine {
     }
 
     public static bool CopyVideoArgb(nint handle, nint dst, int dstW, int dstH, int dstStride) {
-        VideoPlayer p = LookupHandle(handle);
+        VideoPlayer? p = LookupHandle(handle);
         if (p == null) {
             return false;
         }
@@ -263,12 +263,12 @@ public static class VideoEngine {
     }
 
     public static bool SupportsYuvOutput(nint handle) {
-        VideoPlayer p = LookupHandle(handle);
+        VideoPlayer? p = LookupHandle(handle);
         return p != null && p.SupportsYuvOutput;
     }
 
     public static int PreferredYuvFormat(nint handle) {
-        VideoPlayer p = LookupHandle(handle);
+        VideoPlayer? p = LookupHandle(handle);
         return p != null ? p.PreferredYuvFormat : 0;
     }
 
@@ -282,7 +282,7 @@ public static class VideoEngine {
     ) {
         format = 0;
         colorSpace = 0;
-        VideoPlayer p = LookupHandle(handle);
+        VideoPlayer? p = LookupHandle(handle);
         if (p == null) {
             return false;
         }
@@ -290,27 +290,27 @@ public static class VideoEngine {
     }
 
     public static long VideoPtsMs(nint handle) {
-        VideoPlayer p = LookupHandle(handle);
+        VideoPlayer? p = LookupHandle(handle);
         return p != null ? p.VideoPtsMs : 0L;
     }
 
     public static nint AudioPcmPtr(nint handle) {
-        VideoPlayer p = LookupHandle(handle);
+        VideoPlayer? p = LookupHandle(handle);
         return p != null ? p.AudioPcmPtr : (nint)0;
     }
 
     public static int AudioSamples(nint handle) {
-        VideoPlayer p = LookupHandle(handle);
+        VideoPlayer? p = LookupHandle(handle);
         return p != null ? p.AudioSamples : 0;
     }
 
     public static long AudioPtsMs(nint handle) {
-        VideoPlayer p = LookupHandle(handle);
+        VideoPlayer? p = LookupHandle(handle);
         return p != null ? p.AudioPtsMs : 0L;
     }
 
     public static bool SeekMs(nint handle, long targetMs) {
-        VideoPlayer p = LookupHandle(handle);
+        VideoPlayer? p = LookupHandle(handle);
         if (p == null) {
             return false;
         }

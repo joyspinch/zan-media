@@ -11,7 +11,7 @@ namespace Zan.Media;
 public class VideoBatchOptions {
     public string InputDirectory = "";
     public bool Recursive = false;
-    public List<string> InputFiles = null;
+    public List<string>? InputFiles = null;
     public string OutputDirectory = "";
     public VideoBatchTaskKind TaskKind = VideoBatchTaskKind.Transcode;
     public string OutputExtension = ".mp4";
@@ -34,7 +34,7 @@ public class VideoBatchOptions {
     public string AudioBitrate = "128k";
 
     public int Concurrency = 1;
-    public VideoBatchProgressCallback OnProgress = null;
+    public VideoBatchProgressCallback? OnProgress = null;
 }
 
 public delegate void VideoBatchProgressCallback(int completed, int total, string inputPath, bool succeeded);

@@ -25,7 +25,7 @@ public class TranscodeOptions {
     public bool StreamCopy = false;    // 无损快速封装/裁切 (-c copy)
     public VideoHardwareAccel HardwareAccel = VideoHardwareAccel.None;
     public int Threads = 0;            // <= 0 使用 FFmpeg 自动多核线程数
-    public VideoBurnWatermark Watermark = null;
+    public VideoBurnWatermark? Watermark = null;
     public string FfmpegExecutable = "ffmpeg";
     public int TimeoutMs = 0;          // <= 0 表示使用默认无额外短超时
 }

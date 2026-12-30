@@ -15,7 +15,7 @@ public class Y4mDecoder : IDisposable {
     private const int MaxHeaderLineBytes = 4096;
     private const int MaxFrames = 1000000;
 
-    private byte[] data;
+    private byte[]? data;
     private int[] frameOffsets;
     private int width;
     private int height;
@@ -117,7 +117,7 @@ public class Y4mDecoder : IDisposable {
 
     private const long MaxFileBytes = 536870912L; // 512 MiB
 
-    public static Y4mDecoder Open(string path) {
+    public static Y4mDecoder? Open(string path) {
         if (path == null || path.Length == 0 || !File.Exists(path)) {
             return null;
         }
@@ -125,7 +125,7 @@ public class Y4mDecoder : IDisposable {
         if (sz < 16L || sz > MaxFileBytes) {
             return null;
         }
-        byte[] bytes = null;
+        byte[]? bytes = null;
         try {
             bytes = File.ReadAllBytes(path);
         } catch (Exception) {
@@ -137,7 +137,7 @@ public class Y4mDecoder : IDisposable {
         return OpenBytes(bytes);
     }
 
-    public static Y4mDecoder OpenBytes(byte[] bytes) {
+    public static Y4mDecoder? OpenBytes(byte[] bytes) {
         if (bytes == null || bytes.Length < 16) {
             return null;
         }

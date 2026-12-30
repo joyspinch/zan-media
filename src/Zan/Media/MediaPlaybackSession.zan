@@ -15,18 +15,18 @@ namespace Zan.Media;
 [ThreadSafe]
 public class MediaPlaybackSession : IDisposable {
     private string sourceUrl = "";
-    private VideoDecoder decoder = null;
-    private AudioStream audioStream = null;
+    private VideoDecoder? decoder = null;
+    private AudioStream? audioStream = null;
     private bool useAudioClock = false;
 
-    private ImageBuffer frontFrame = null;
-    private ImageBuffer backFrame = null;
-    private YuvFrameBuffer frontYuv = null;
-    private YuvFrameBuffer readyYuv = null;
-    private YuvFrameBuffer backYuv = null;
+    private ImageBuffer? frontFrame = null;
+    private ImageBuffer? backFrame = null;
+    private YuvFrameBuffer? frontYuv = null;
+    private YuvFrameBuffer? readyYuv = null;
+    private YuvFrameBuffer? backYuv = null;
     private bool readyYuvFresh = false;
     private bool useYuvPipeline = false;
-    private Mutex frameLock = new Mutex();
+    private Mutex? frameLock = new Mutex();
     private object ctrlLock = new object();
     private bool disposed = false;
 
@@ -43,8 +43,8 @@ public class MediaPlaybackSession : IDisposable {
     private nint hasYuvFrameAtomic = 0;  // 1 = 三缓冲前台/就绪槽已有可渲染 YUV 帧
     private nint yuvReadActive = 0;      // 正在无锁上传 GPU 的读计数，Close 时等待归零防 UAF
     private nint wakePending = 0;
-    private Semaphore wakeSem = null;
-    private Semaphore doneSem = null;
+    private Semaphore? wakeSem = null;
+    private Semaphore? doneSem = null;
 
     private double volume = 1.0;
     private double speed = 1.0;
@@ -54,7 +54,7 @@ public class MediaPlaybackSession : IDisposable {
     public bool AutoReconnect = true;
     public int ReconnectInitialDelayMs = 1000;
     public MediaInfo Info = new MediaInfo();
-    public Action OnFrameReady = null;
+    public Action? OnFrameReady = null;
 
     public MediaPlaybackSession() {
         this.stateAtomic = AtomicInt.NativeCreate(0);
@@ -77,7 +77,7 @@ public class MediaPlaybackSession : IDisposable {
     private void SignalWake() {
         if (this.wakeSem != null && this.wakePending != 0) {
             if (AtomicInt.NativeCompareExchange(this.wakePending, 0, 1) == 0) {
-                this.wakeSem.Release();
+                this.wakeSem!.Release();
             }
         }
     }
@@ -171,7 +171,7 @@ public class MediaPlaybackSession : IDisposable {
         lock (this.ctrlLock) {
             this.volume = vol;
             if (!this.disposed && this.audioStream != null) {
-                this.audioStream.SetGain(vol);
+                this.audioStream!.SetGain(vol);
             }
         }
     }
@@ -182,7 +182,7 @@ public class MediaPlaybackSession : IDisposable {
         lock (this.ctrlLock) {
             this.speed = spd;
             if (!this.disposed && this.audioStream != null) {
-                this.audioStream.SetSpeed(spd);
+                this.audioStream!.SetSpeed(spd);
             }
         }
     }
@@ -199,7 +199,7 @@ public class MediaPlaybackSession : IDisposable {
         AtomicInt.NativeStore(this.seekDecoding, 0);
 
         if (dec.Info.HasVideo && dec.Info.Width > 0 && dec.Info.Height > 0) {
-            this.frameLock.WaitOne();
+            this.frameLock!.WaitOne();
             try {
                 if (dec.SupportsYuvOutput) {
                     this.frontYuv = new YuvFrameBuffer();
@@ -215,7 +215,7 @@ public class MediaPlaybackSession : IDisposable {
                     AtomicInt.NativeStore(this.hasYuvFrameAtomic, 0);
                 }
             } finally {
-                this.frameLock.ReleaseMutex();
+                this.frameLock!.ReleaseMutex();
             }
         }
 
@@ -240,7 +240,7 @@ public class MediaPlaybackSession : IDisposable {
             for (int i = 0; i < 64; i = i + 1) {
                 VideoStepKind k = dec.Step();
                 if (k == VideoStepKind.VideoFrame) {
-                    this.frameLock.WaitOne();
+                    this.frameLock!.WaitOne();
                     try {
                         bool ok = false;
                         if (this.useYuvPipeline && this.frontYuv != null) {
@@ -251,9 +251,9 @@ public class MediaPlaybackSession : IDisposable {
                                 // 该流像素格式非 YUV420/NV12（如 RGB/YUV444），自动回退 ARGB32 管线
                                 this.useYuvPipeline = false;
                                 AtomicInt.NativeStore(this.hasYuvFrameAtomic, 0);
-                                this.frontYuv.Dispose(); this.frontYuv = null;
-                                if (this.readyYuv != null) { this.readyYuv.Dispose(); this.readyYuv = null; }
-                                if (this.backYuv != null) { this.backYuv.Dispose(); this.backYuv = null; }
+                                this.frontYuv!.Dispose(); this.frontYuv = null;
+                                if (this.readyYuv != null) { this.readyYuv!.Dispose(); this.readyYuv = null; }
+                                if (this.backYuv != null) { this.backYuv!.Dispose(); this.backYuv = null; }
                                 if (dec.Info.Width > 0 && dec.Info.Height > 0) {
                                     this.frontFrame = new ImageBuffer(dec.Info.Width, dec.Info.Height);
                                     this.backFrame = new ImageBuffer(dec.Info.Width, dec.Info.Height);
@@ -261,14 +261,14 @@ public class MediaPlaybackSession : IDisposable {
                                 }
                             }
                         } else if (this.frontFrame != null) {
-                            ok = dec.ReadVideoFrame(this.frontFrame);
+                            ok = dec.ReadVideoFrame(this.frontFrame!);
                         }
                         if (ok) {
                             AtomicInt.NativeStore(this.positionMs, dec.VideoPtsMs);
                             AtomicInt.NativeAdd(this.frameVersion, 1);
                         }
                     } finally {
-                        this.frameLock.ReleaseMutex();
+                        this.frameLock!.ReleaseMutex();
                     }
                     break;
                 } else if (k == VideoStepKind.EndOfStream || k == VideoStepKind.Error) {
@@ -293,7 +293,7 @@ public class MediaPlaybackSession : IDisposable {
             this.CloseLocked();
             if (this.workerRunning != 0 && AtomicInt.NativeLoad(this.workerRunning) != 0) return false;
             if (url == null || url == "") return false;
-            VideoDecoder dec = VideoDecoder.Open(url);
+            VideoDecoder? dec = VideoDecoder.Open(url);
             if (dec == null) return false;
             return this.AttachOpenedDecoderLocked(dec, url);
         }
@@ -324,7 +324,7 @@ public class MediaPlaybackSession : IDisposable {
                         || AtomicInt.NativeLoad(this.openGeneration) != gen;
                 }
                 if (cancelled) { return; }
-                VideoDecoder dec = VideoDecoder.Open(url);
+                VideoDecoder? dec = VideoDecoder.Open(url);
                 lock (this.ctrlLock) {
                     cancelled = this.disposed || this.openGeneration == 0
                         || AtomicInt.NativeLoad(this.openGeneration) != gen;
@@ -395,12 +395,12 @@ public class MediaPlaybackSession : IDisposable {
             }
             AtomicInt.NativeStore(this.stateAtomic, (long)PlaybackState.Playing);
             if (this.audioStream != null) {
-                this.audioStream.Resume();
+                this.audioStream!.Resume();
             }
             if (AtomicInt.NativeCompareExchange(this.workerRunning, 0, 1) == 0) {
                 AtomicInt.NativeStore(this.stopFlag, 0);
-                if (this.doneSem != null) { while (this.doneSem.WaitOne(0)) { } }
-                if (this.wakeSem != null) { while (this.wakeSem.WaitOne(0)) { } }
+                if (this.doneSem != null) { while (this.doneSem!.WaitOne(0)) { } }
+                if (this.wakeSem != null) { while (this.wakeSem!.WaitOne(0)) { } }
                 if (this.wakePending != 0) { AtomicInt.NativeStore(this.wakePending, 0); }
                 bool started = Thread.Start(() => { this.DecodeLoop(); });
                 if (!started) {
@@ -418,7 +418,7 @@ public class MediaPlaybackSession : IDisposable {
             if ((int)AtomicInt.NativeLoad(this.stateAtomic) == (int)PlaybackState.Playing) {
                 AtomicInt.NativeStore(this.stateAtomic, (long)PlaybackState.Paused);
                 if (this.audioStream != null) {
-                    this.audioStream.Pause();
+                    this.audioStream!.Pause();
                 }
             }
         }
@@ -432,29 +432,29 @@ public class MediaPlaybackSession : IDisposable {
     private bool ReadAndSwapCurrentVideoFrame() {
         if (this.decoder == null || this.frameLock == null) { return false; }
         if (this.useYuvPipeline && this.backYuv != null && this.readyYuv != null) {
-            if (this.decoder.ReadVideoYuvFrame(this.backYuv)) {
-                this.frameLock.WaitOne();
+            if (this.decoder!.ReadVideoYuvFrame(this.backYuv!)) {
+                this.frameLock!.WaitOne();
                 try {
-                    YuvFrameBuffer tmp = this.readyYuv;
+                    YuvFrameBuffer? tmp = this.readyYuv;
                     this.readyYuv = this.backYuv;
                     this.backYuv = tmp;
                     this.readyYuvFresh = true;
                     AtomicInt.NativeStore(this.hasYuvFrameAtomic, 1);
                 } finally {
-                    this.frameLock.ReleaseMutex();
+                    this.frameLock!.ReleaseMutex();
                 }
                 return true;
             }
             return false;
         }
-        if (this.backFrame != null && this.decoder.ReadVideoFrame(this.backFrame)) {
-            this.frameLock.WaitOne();
+        if (this.backFrame != null && this.decoder!.ReadVideoFrame(this.backFrame!)) {
+            this.frameLock!.WaitOne();
             try {
-                ImageBuffer tmp = this.frontFrame;
+                ImageBuffer? tmp = this.frontFrame;
                 this.frontFrame = this.backFrame;
                 this.backFrame = tmp;
             } finally {
-                this.frameLock.ReleaseMutex();
+                this.frameLock!.ReleaseMutex();
             }
             return true;
         }
@@ -470,10 +470,10 @@ public class MediaPlaybackSession : IDisposable {
                 if (AtomicInt.NativeLoad(this.stopFlag) != 0) return false;
                 if (AtomicInt.NativeLoad(this.seekPending) >= 0) return false;
             }
-            VideoStepKind k = this.decoder.Step();
+            VideoStepKind k = this.decoder!.Step();
             if (k == VideoStepKind.VideoFrame) {
                 if (this.ReadAndSwapCurrentVideoFrame()) {
-                    AtomicInt.NativeStore(this.positionMs, this.decoder.VideoPtsMs);
+                    AtomicInt.NativeStore(this.positionMs, this.decoder!.VideoPtsMs);
                     AtomicInt.NativeAdd(this.frameVersion, 1);
                     return true;
                 }
@@ -494,9 +494,9 @@ public class MediaPlaybackSession : IDisposable {
             }
             if (AtomicInt.NativeLoad(this.workerRunning) == 0) {
                 AtomicInt.NativeStore(this.seekPending, -1);
-                if (this.decoder.SeekMs(targetMs)) {
+                if (this.decoder!.SeekMs(targetMs)) {
                     if (this.audioStream != null) {
-                        this.audioStream.Flush();
+                        this.audioStream!.Flush();
                     }
                     AtomicInt.NativeStore(this.positionMs, targetMs);
                     this.DecodeSingleVideoFrame(false);
@@ -516,21 +516,21 @@ public class MediaPlaybackSession : IDisposable {
     // 仅在微秒级指针交换阶段持有 frameLock，GPU 纹理上传全程零锁，后台解码线程永不被渲染阻塞。
     public bool WithFrontYuvFrame(Action<YuvFrameBuffer, long> consumer) {
         if (consumer == null || this.disposed || !this.useYuvPipeline) return false;
-        Mutex fl = this.frameLock;
+        Mutex? fl = this.frameLock;
         nint readCounter = this.yuvReadActive;
         if (fl == null || readCounter == 0) return false;
-        YuvFrameBuffer yuv = null;
+        YuvFrameBuffer? yuv = null;
         long ver = 0L;
         fl.WaitOne();
         try {
             if (this.disposed || !this.useYuvPipeline) return false;
-            if (this.readyYuvFresh && this.readyYuv != null && !this.readyYuv.IsEmpty) {
-                YuvFrameBuffer tmp = this.frontYuv;
+            if (this.readyYuvFresh && this.readyYuv != null && !this.readyYuv!.IsEmpty) {
+                YuvFrameBuffer? tmp = this.frontYuv;
                 this.frontYuv = this.readyYuv;
                 this.readyYuv = tmp;
                 this.readyYuvFresh = false;
             }
-            if (this.frontYuv == null || this.frontYuv.IsEmpty) return false;
+            if (this.frontYuv == null || this.frontYuv!.IsEmpty) return false;
             yuv = this.frontYuv;
             ver = this.frameVersion != 0 ? AtomicInt.NativeLoad(this.frameVersion) : 0L;
             AtomicInt.NativeAdd(readCounter, 1);
@@ -550,26 +550,26 @@ public class MediaPlaybackSession : IDisposable {
         if (memKey == null || !memKey.StartsWith("mem:")) return false;
         lock (this.ctrlLock) {
             if (this.disposed || this.frameLock == null) return false;
-            this.frameLock.WaitOne();
+            this.frameLock!.WaitOne();
             try {
-                if (this.useYuvPipeline && this.readyYuvFresh && this.readyYuv != null && !this.readyYuv.IsEmpty) {
-                    YuvFrameBuffer tmp = this.frontYuv;
+                if (this.useYuvPipeline && this.readyYuvFresh && this.readyYuv != null && !this.readyYuv!.IsEmpty) {
+                    YuvFrameBuffer? tmp = this.frontYuv;
                     this.frontYuv = this.readyYuv;
                     this.readyYuv = tmp;
                     this.readyYuvFresh = false;
                 }
-                if (this.useYuvPipeline && this.frontYuv != null && !this.frontYuv.IsEmpty) {
-                    if (this.frontFrame == null || this.frontFrame.Width != this.frontYuv.Width
-                        || this.frontFrame.Height != this.frontYuv.Height) {
-                        if (this.frontFrame != null) { this.frontFrame.Dispose(); }
-                        this.frontFrame = new ImageBuffer(this.frontYuv.Width, this.frontYuv.Height);
+                if (this.useYuvPipeline && this.frontYuv != null && !this.frontYuv!.IsEmpty) {
+                    if (this.frontFrame == null || this.frontFrame!.Width != this.frontYuv!.Width
+                        || this.frontFrame!.Height != this.frontYuv!.Height) {
+                        if (this.frontFrame != null) { this.frontFrame!.Dispose(); }
+                        this.frontFrame = new ImageBuffer(this.frontYuv!.Width, this.frontYuv!.Height);
                     }
-                    if (!this.frontYuv.CopyToArgbBuffer(this.frontFrame)) { return false; }
+                    if (!this.frontYuv!.CopyToArgbBuffer(this.frontFrame)) { return false; }
                 }
-                if (this.frontFrame == null || this.frontFrame.IsEmpty) return false;
-                return this.frontFrame.RegisterAsImageKey(memKey);
+                if (this.frontFrame == null || this.frontFrame!.IsEmpty) return false;
+                return this.frontFrame!.RegisterAsImageKey(memKey);
             } finally {
-                this.frameLock.ReleaseMutex();
+                this.frameLock!.ReleaseMutex();
             }
         }
     }
@@ -579,31 +579,31 @@ public class MediaPlaybackSession : IDisposable {
         if (dst == null || dst.IsEmpty) return false;
         lock (this.ctrlLock) {
             if (this.disposed || this.frameLock == null) return false;
-            this.frameLock.WaitOne();
+            this.frameLock!.WaitOne();
             try {
-                if (this.useYuvPipeline && this.readyYuvFresh && this.readyYuv != null && !this.readyYuv.IsEmpty) {
-                    YuvFrameBuffer tmp = this.frontYuv;
+                if (this.useYuvPipeline && this.readyYuvFresh && this.readyYuv != null && !this.readyYuv!.IsEmpty) {
+                    YuvFrameBuffer? tmp = this.frontYuv;
                     this.frontYuv = this.readyYuv;
                     this.readyYuv = tmp;
                     this.readyYuvFresh = false;
                 }
-                if (this.useYuvPipeline && this.frontYuv != null && !this.frontYuv.IsEmpty) {
-                    if (dst.Width != this.frontYuv.Width || dst.Height != this.frontYuv.Height) return false;
-                    return this.frontYuv.CopyToArgbBuffer(dst);
+                if (this.useYuvPipeline && this.frontYuv != null && !this.frontYuv!.IsEmpty) {
+                    if (dst.Width != this.frontYuv!.Width || dst.Height != this.frontYuv!.Height) return false;
+                    return this.frontYuv!.CopyToArgbBuffer(dst);
                 }
-                if (this.frontFrame == null || this.frontFrame.IsEmpty) return false;
-                if (dst.Width != this.frontFrame.Width || dst.Height != this.frontFrame.Height) return false;
-                NativeMemory.Copy2D(dst.Pixels, dst.Stride, this.frontFrame.Pixels,
-                                    this.frontFrame.Stride, this.frontFrame.Width * 4, this.frontFrame.Height);
+                if (this.frontFrame == null || this.frontFrame!.IsEmpty) return false;
+                if (dst.Width != this.frontFrame!.Width || dst.Height != this.frontFrame!.Height) return false;
+                NativeMemory.Copy2D(dst.Pixels, dst.Stride, this.frontFrame!.Pixels,
+                                    this.frontFrame!.Stride, this.frontFrame!.Width * 4, this.frontFrame!.Height);
                 return true;
             } finally {
-                this.frameLock.ReleaseMutex();
+                this.frameLock!.ReleaseMutex();
             }
         }
     }
 
     private void NotifyFrameReady() {
-        Action cb = this.OnFrameReady;
+        Action? cb = this.OnFrameReady;
         if (cb != null) { cb(); }
     }
 
@@ -623,7 +623,7 @@ public class MediaPlaybackSession : IDisposable {
 
     private bool TryReconnectRtsp(int baseDelayMs, ref int reconnectDelayMs) {
         if (!this.WaitReconnectBackoff(reconnectDelayMs)) { return false; }
-        VideoDecoder nextDec = VideoDecoder.Open(this.sourceUrl);
+        VideoDecoder? nextDec = VideoDecoder.Open(this.sourceUrl);
         if (AtomicInt.NativeLoad(this.stopFlag) != 0) {
             if (nextDec != null) { nextDec.Dispose(); }
             return false;
@@ -634,23 +634,23 @@ public class MediaPlaybackSession : IDisposable {
             return false;
         }
         if (this.decoder != null) {
-            this.decoder.Dispose();
+            this.decoder!.Dispose();
         }
         this.decoder = nextDec;
         this.Info = nextDec.Info;
         if (!this.useYuvPipeline && nextDec.Info != null && nextDec.Info.Width > 0 && nextDec.Info.Height > 0
             && this.frameLock != null) {
-            this.frameLock.WaitOne();
+            this.frameLock!.WaitOne();
             try {
-                if (this.frontFrame == null || this.frontFrame.Width != nextDec.Info.Width
-                    || this.frontFrame.Height != nextDec.Info.Height) {
-                    if (this.frontFrame != null) { this.frontFrame.Dispose(); }
-                    if (this.backFrame != null) { this.backFrame.Dispose(); }
+                if (this.frontFrame == null || this.frontFrame!.Width != nextDec.Info.Width
+                    || this.frontFrame!.Height != nextDec.Info.Height) {
+                    if (this.frontFrame != null) { this.frontFrame!.Dispose(); }
+                    if (this.backFrame != null) { this.backFrame!.Dispose(); }
                     this.frontFrame = new ImageBuffer(nextDec.Info.Width, nextDec.Info.Height);
                     this.backFrame = new ImageBuffer(nextDec.Info.Width, nextDec.Info.Height);
                 }
             } finally {
-                this.frameLock.ReleaseMutex();
+                this.frameLock!.ReleaseMutex();
             }
         }
         reconnectDelayMs = baseDelayMs;
@@ -679,9 +679,9 @@ public class MediaPlaybackSession : IDisposable {
                     AtomicInt.NativeStore(this.seekDecoding, 1);
                     long reqSeek = AtomicInt.NativeExchange(this.seekPending, -1);
                     if (reqSeek >= 0) {
-                        this.decoder.SeekMs(reqSeek);
+                        this.decoder!.SeekMs(reqSeek);
                         if (this.audioStream != null) {
-                            this.audioStream.Flush();
+                            this.audioStream!.Flush();
                         }
                         clockBasePtsUs = reqSeek * 1000L;
                         clockBaseWallUs = Stopwatch.GetMicroseconds();
@@ -703,7 +703,7 @@ public class MediaPlaybackSession : IDisposable {
                         if (AtomicInt.NativeLoad(this.stopFlag) == 0
                             && AtomicInt.NativeLoad(this.seekPending) < 0
                             && (int)AtomicInt.NativeLoad(this.stateAtomic) != (int)PlaybackState.Playing) {
-                            this.wakeSem.WaitOne(200);
+                            this.wakeSem!.WaitOne(200);
                         }
                     } else {
                         Thread.Sleep(8);
@@ -712,24 +712,24 @@ public class MediaPlaybackSession : IDisposable {
                 }
 
                 // 若音频缓冲充足，稍微让出 CPU 等待消费
-                if (this.useAudioClock && this.audioStream != null && this.audioStream.BufferedMs > 450) {
+                if (this.useAudioClock && this.audioStream != null && this.audioStream!.BufferedMs > 450) {
                     Thread.Sleep(5);
                     continue;
                 }
 
-                VideoStepKind kind = this.decoder.Step();
+                VideoStepKind kind = this.decoder!.Step();
                 if (kind == VideoStepKind.AudioFrame) {
-                    if (this.audioStream != null && this.decoder.AudioSamples > 0) {
+                    if (this.audioStream != null && this.decoder!.AudioSamples > 0) {
                         if (!clockInitialized) {
-                            clockBasePtsUs = this.decoder.AudioPtsMs * 1000L;
+                            clockBasePtsUs = this.decoder!.AudioPtsMs * 1000L;
                             clockBaseWallUs = Stopwatch.GetMicroseconds();
                             clockInitialized = true;
                         }
-                        nint ptr = this.decoder.AudioPcmPtr;
-                        int remain = this.decoder.AudioSamples;
+                        nint ptr = this.decoder!.AudioPcmPtr;
+                        int remain = this.decoder!.AudioSamples;
                         int offsetBytes = 0;
                         while (ptr != 0 && remain > 0 && AtomicInt.NativeLoad(this.stopFlag) == 0) {
-                            int w = this.audioStream.Write(ptr + (nint)offsetBytes, remain);
+                            int w = this.audioStream!.Write(ptr + (nint)offsetBytes, remain);
                             if (w > 0) {
                                 remain = remain - w;
                                 offsetBytes = offsetBytes + w * 4; // 2ch * s16
@@ -741,7 +741,7 @@ public class MediaPlaybackSession : IDisposable {
                     }
                 } else if (kind == VideoStepKind.VideoFrame) {
                     reconnectDelayMs = baseReconnectMs;
-                    long pts = this.decoder.VideoPtsMs;
+                    long pts = this.decoder!.VideoPtsMs;
                     long ptsUs = pts * 1000L;
                     if (!clockInitialized) {
                         clockBasePtsUs = ptsUs;
@@ -765,7 +765,7 @@ public class MediaPlaybackSession : IDisposable {
                         if (AtomicInt.NativeLoad(this.stateAtomic) != (long)PlaybackState.Playing) break;
                         long nowWallUs = Stopwatch.GetMicroseconds();
                         long curClockUs = this.useAudioClock && this.audioStream != null
-                            ? (clockBasePtsUs + this.audioStream.PlayedMs * 1000L)
+                            ? (clockBasePtsUs + this.audioStream!.PlayedMs * 1000L)
                             : (clockBasePtsUs + (long)((double)(nowWallUs - clockBaseWallUs) * this.speed));
                         long delayUs = ptsUs - curClockUs;
                         if (!this.useAudioClock) {
@@ -809,7 +809,7 @@ public class MediaPlaybackSession : IDisposable {
                             if (AtomicInt.NativeLoad(this.seekPending) >= 0) break;
                             if (AtomicInt.NativeLoad(this.stateAtomic) != (long)PlaybackState.Playing) break;
                             long curClockUs = this.useAudioClock && this.audioStream != null
-                                ? (clockBasePtsUs + this.audioStream.PlayedMs * 1000L)
+                                ? (clockBasePtsUs + this.audioStream!.PlayedMs * 1000L)
                                 : (clockBasePtsUs + (long)((double)(Stopwatch.GetMicroseconds() - clockBaseWallUs) * this.speed));
                             long remUs = wrapTargetUs - curClockUs;
                             if (remUs <= 800L) break;
@@ -838,7 +838,7 @@ public class MediaPlaybackSession : IDisposable {
             AtomicInt.NativeStore(this.seekDecoding, 0);
             AtomicInt.NativeStore(this.workerRunning, 0);
             if (this.doneSem != null) {
-                this.doneSem.Release();
+                this.doneSem!.Release();
             }
         }
     }
@@ -848,8 +848,8 @@ public class MediaPlaybackSession : IDisposable {
         AtomicInt.NativeStore(this.stopFlag, 1);
         AtomicInt.NativeStore(this.stateAtomic, (long)PlaybackState.Stopped);
         if (this.audioStream != null) {
-            this.audioStream.Pause();
-            this.audioStream.Flush();
+            this.audioStream!.Pause();
+            this.audioStream!.Flush();
         }
         this.SignalWake();
         long deadline = Stopwatch.GetMilliseconds() + 5000L;
@@ -858,7 +858,7 @@ public class MediaPlaybackSession : IDisposable {
             if (rem <= 0) break;
             if (this.doneSem != null) {
                 int ms = rem > 2147483647L ? 2147483647 : (int)rem;
-                this.doneSem.WaitOne(ms);
+                this.doneSem!.WaitOne(ms);
             } else {
                 Thread.Sleep(4);
             }
@@ -880,21 +880,21 @@ public class MediaPlaybackSession : IDisposable {
             return;
         }
         if (this.audioStream != null) {
-            this.audioStream.Dispose();
+            this.audioStream!.Dispose();
             this.audioStream = null;
         }
         if (this.decoder != null) {
-            this.decoder.Dispose();
+            this.decoder!.Dispose();
             this.decoder = null;
         }
         if (this.frameLock != null) {
-            this.frameLock.WaitOne();
+            this.frameLock!.WaitOne();
             try {
                 this.useYuvPipeline = false;
                 this.readyYuvFresh = false;
                 if (this.hasYuvFrameAtomic != 0) { AtomicInt.NativeStore(this.hasYuvFrameAtomic, 0); }
             } finally {
-                this.frameLock.ReleaseMutex();
+                this.frameLock!.ReleaseMutex();
             }
             // 等待在途无锁 GPU 上传退出（通常 <0.5ms），避免释放正在上传的 frontYuv。
             long waitEnd = Stopwatch.GetMilliseconds() + 500L;
@@ -902,22 +902,22 @@ public class MediaPlaybackSession : IDisposable {
                 && Stopwatch.GetMilliseconds() < waitEnd) {
                 Thread.Sleep(1);
             }
-            this.frameLock.WaitOne();
+            this.frameLock!.WaitOne();
             try {
-                if (this.frontFrame != null) { this.frontFrame.Dispose(); this.frontFrame = null; }
-                if (this.backFrame != null) { this.backFrame.Dispose(); this.backFrame = null; }
-                if (this.frontYuv != null) { this.frontYuv.Dispose(); this.frontYuv = null; }
-                if (this.readyYuv != null) { this.readyYuv.Dispose(); this.readyYuv = null; }
-                if (this.backYuv != null) { this.backYuv.Dispose(); this.backYuv = null; }
+                if (this.frontFrame != null) { this.frontFrame!.Dispose(); this.frontFrame = null; }
+                if (this.backFrame != null) { this.backFrame!.Dispose(); this.backFrame = null; }
+                if (this.frontYuv != null) { this.frontYuv!.Dispose(); this.frontYuv = null; }
+                if (this.readyYuv != null) { this.readyYuv!.Dispose(); this.readyYuv = null; }
+                if (this.backYuv != null) { this.backYuv!.Dispose(); this.backYuv = null; }
             } finally {
-                this.frameLock.ReleaseMutex();
+                this.frameLock!.ReleaseMutex();
             }
         } else {
-            if (this.frontFrame != null) { this.frontFrame.Dispose(); this.frontFrame = null; }
-            if (this.backFrame != null) { this.backFrame.Dispose(); this.backFrame = null; }
-            if (this.frontYuv != null) { this.frontYuv.Dispose(); this.frontYuv = null; }
-            if (this.readyYuv != null) { this.readyYuv.Dispose(); this.readyYuv = null; }
-            if (this.backYuv != null) { this.backYuv.Dispose(); this.backYuv = null; }
+            if (this.frontFrame != null) { this.frontFrame!.Dispose(); this.frontFrame = null; }
+            if (this.backFrame != null) { this.backFrame!.Dispose(); this.backFrame = null; }
+            if (this.frontYuv != null) { this.frontYuv!.Dispose(); this.frontYuv = null; }
+            if (this.readyYuv != null) { this.readyYuv!.Dispose(); this.readyYuv = null; }
+            if (this.backYuv != null) { this.backYuv!.Dispose(); this.backYuv = null; }
             this.useYuvPipeline = false;
             this.readyYuvFresh = false;
             if (this.hasYuvFrameAtomic != 0) { AtomicInt.NativeStore(this.hasYuvFrameAtomic, 0); }
@@ -960,9 +960,9 @@ public class MediaPlaybackSession : IDisposable {
             if (this.hasYuvFrameAtomic != 0) { AtomicInt.NativeDestroy(this.hasYuvFrameAtomic); this.hasYuvFrameAtomic = 0; }
             if (this.yuvReadActive != 0) { AtomicInt.NativeDestroy(this.yuvReadActive); this.yuvReadActive = 0; }
             if (this.wakePending != 0) { AtomicInt.NativeDestroy(this.wakePending); this.wakePending = 0; }
-            if (this.wakeSem != null) { this.wakeSem.Dispose(); this.wakeSem = null; }
-            if (this.doneSem != null) { this.doneSem.Dispose(); this.doneSem = null; }
-            if (this.frameLock != null) { this.frameLock.Dispose(); this.frameLock = null; }
+            if (this.wakeSem != null) { this.wakeSem!.Dispose(); this.wakeSem = null; }
+            if (this.doneSem != null) { this.doneSem!.Dispose(); this.doneSem = null; }
+            if (this.frameLock != null) { this.frameLock!.Dispose(); this.frameLock = null; }
         }
     }
 }

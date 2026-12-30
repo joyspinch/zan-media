@@ -7,7 +7,7 @@ namespace Zan.Media;
 public class VideoWatermark {
     public bool Enabled = true;
     public string Text = "";
-    public VideoWatermarkTextProvider TextProvider = null;
+    public VideoWatermarkTextProvider? TextProvider = null;
 
     // 可选半透明图片 Logo（支持文件路径或 "mem:" 内存图像键）
     public string ImagePath = "";
@@ -139,7 +139,7 @@ public class VideoWatermark {
     }
 
     public string ResolveText(long positionMs, long durationMs) {
-        string raw = this.TextProvider != null ? this.TextProvider(positionMs, durationMs) : this.Text;
+        string raw = this.TextProvider != null ? this.TextProvider!(positionMs, durationMs) : this.Text;
         if (raw == null || raw == "") return "";
         string res = raw;
         if (res.Contains("{time}")) {

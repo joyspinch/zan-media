@@ -38,7 +38,7 @@ public class VideoProcessor {
 
         int totalTiles = (int)totalTilesL;
         long dur = info.DurationMs > 0 ? info.DurationMs : 0;
-        VideoDecoder dec = VideoDecoder.Open(videoPath);
+        VideoDecoder? dec = VideoDecoder.Open(videoPath);
         if (dec == null) {
             sheet.Dispose();
             return new ImageBuffer(0, 0);
@@ -107,11 +107,11 @@ public class VideoProcessor {
         if (s == null || s.Length == 0) return "";
         int n = s.Length;
         nint sp = (nint)s;
-        StringBuilder sb = null;
+        StringBuilder? sb = null;
         int from = 0;
         for (int i = 0; i < n; i = i + 1) {
             int c = s[i] & 255;
-            string rep = null;
+            string? rep = null;
             if (c == 10) { rep = " "; }
             else if (c < 32) { rep = ""; }
             else if (c == 92) { rep = "\\\\"; }
@@ -157,32 +157,32 @@ public class VideoProcessor {
         return Convert.ToString(whole) + "." + fs;
     }
 
-    private static void BuildWatermarkPosExpr(VideoBurnWatermark wm, bool isOverlay,
+    private static void BuildWatermarkPosExpr(VideoBurnWatermark? wm, bool isOverlay,
                                               out string xExpr, out string yExpr) {
         string cw = isOverlay ? "W" : "w";
         string ch = isOverlay ? "H" : "h";
         string iw = isOverlay ? "w" : "text_w";
         string ih = isOverlay ? "h" : "text_h";
-        string mx = Convert.ToString(wm.MarginX < 0 ? 0 : wm.MarginX);
-        string my = Convert.ToString(wm.MarginY < 0 ? 0 : wm.MarginY);
-        int spd = wm.SpeedPxPerSec > 0 ? wm.SpeedPxPerSec : 90;
+        string mx = Convert.ToString(wm!.MarginX < 0 ? 0 : wm!.MarginX);
+        string my = Convert.ToString(wm!.MarginY < 0 ? 0 : wm!.MarginY);
+        int spd = wm!.SpeedPxPerSec > 0 ? wm!.SpeedPxPerSec : 90;
         string sp = Convert.ToString(spd);
 
-        if (wm.Mode == VideoBurnWatermarkMode.Marquee) {
+        if (wm!.Mode == VideoBurnWatermarkMode.Marquee) {
             xExpr = cw + "-mod(t*" + sp + "\\," + cw + "+" + iw + ")";
-            yExpr = wm.Anchor == WatermarkAnchor.TopLeft || wm.Anchor == WatermarkAnchor.TopRight
+            yExpr = wm!.Anchor == WatermarkAnchor.TopLeft || wm!.Anchor == WatermarkAnchor.TopRight
                 ? my
-                : (wm.Anchor == WatermarkAnchor.Center ? ("(" + ch + "-" + ih + ")/2") : (ch + "-" + ih + "-" + my));
+                : (wm!.Anchor == WatermarkAnchor.Center ? ("(" + ch + "-" + ih + ")/2") : (ch + "-" + ih + "-" + my));
             return;
         }
-        if (wm.Mode == VideoBurnWatermarkMode.Bounce) {
+        if (wm!.Mode == VideoBurnWatermarkMode.Bounce) {
             string spY = Convert.ToString(spd * 7 / 10 > 10 ? spd * 7 / 10 : 40);
             xExpr = "abs(mod(t*" + sp + "\\,2*max(1\\," + cw + "-" + iw + "))-max(1\\," + cw + "-" + iw + "))";
             yExpr = "abs(mod(t*" + spY + "\\,2*max(1\\," + ch + "-" + ih + "))-max(1\\," + ch + "-" + ih + "))";
             return;
         }
-        if (wm.Mode == VideoBurnWatermarkMode.RandomJump) {
-            int iv = wm.JumpIntervalSec > 0 ? wm.JumpIntervalSec : 5;
+        if (wm!.Mode == VideoBurnWatermarkMode.RandomJump) {
+            int iv = wm!.JumpIntervalSec > 0 ? wm!.JumpIntervalSec : 5;
             string ivs = Convert.ToString(iv);
             xExpr = mx + "+mod(floor(t/" + ivs + ")*373\\,max(1\\," + cw + "-" + iw + "-2*" + mx + "))";
             yExpr = my + "+mod(floor(t/" + ivs + ")*197\\,max(1\\," + ch + "-" + ih + "-2*" + my + "))";
@@ -190,13 +190,13 @@ public class VideoProcessor {
         }
 
         // Static 5-anchor
-        if (wm.Anchor == WatermarkAnchor.TopLeft) {
+        if (wm!.Anchor == WatermarkAnchor.TopLeft) {
             xExpr = mx; yExpr = my;
-        } else if (wm.Anchor == WatermarkAnchor.TopRight) {
+        } else if (wm!.Anchor == WatermarkAnchor.TopRight) {
             xExpr = cw + "-" + iw + "-" + mx; yExpr = my;
-        } else if (wm.Anchor == WatermarkAnchor.BottomLeft) {
+        } else if (wm!.Anchor == WatermarkAnchor.BottomLeft) {
             xExpr = mx; yExpr = ch + "-" + ih + "-" + my;
-        } else if (wm.Anchor == WatermarkAnchor.Center) {
+        } else if (wm!.Anchor == WatermarkAnchor.Center) {
             xExpr = "(" + cw + "-" + iw + ")/2"; yExpr = "(" + ch + "-" + ih + ")/2";
         } else {
             xExpr = cw + "-" + iw + "-" + mx; yExpr = ch + "-" + ih + "-" + my;
@@ -228,11 +228,11 @@ public class VideoProcessor {
         }
         args.Add("-i"); args.Add(inputPath);
 
-        VideoBurnWatermark wm = o.Watermark;
+        VideoBurnWatermark? wm = o.Watermark;
         bool hasImgWm = wm != null && wm.ImagePath != null && wm.ImagePath != "" && File.Exists(wm.ImagePath);
         bool hasTextWm = wm != null && wm.Text != null && wm.Text != "";
         if (!o.StreamCopy && hasImgWm) {
-            args.Add("-i"); args.Add(wm.ImagePath);
+            args.Add("-i"); args.Add(wm!.ImagePath);
         }
         if (o.DurationMs > 0) {
             args.Add("-t"); args.Add(VideoProcessor.FormatSecondsMs(o.DurationMs));
@@ -251,17 +251,17 @@ public class VideoProcessor {
             if (hasTextWm) {
                 string tx; string ty;
                 VideoProcessor.BuildWatermarkPosExpr(wm, false, out tx, out ty);
-                string alpha = VideoProcessor.FormatAlpha01(wm.OpacityPercent);
-                string col = VideoProcessor.SanitizeDrawTextColor(wm.FontColor);
-                int fsize = wm.FontSize > 4 ? wm.FontSize : 24;
-                string dt = "drawtext=text='" + VideoProcessor.EscapeDrawTextValue(wm.Text) + "'"
+                string alpha = VideoProcessor.FormatAlpha01(wm!.OpacityPercent);
+                string col = VideoProcessor.SanitizeDrawTextColor(wm!.FontColor);
+                int fsize = wm!.FontSize > 4 ? wm!.FontSize : 24;
+                string dt = "drawtext=text='" + VideoProcessor.EscapeDrawTextValue(wm!.Text) + "'"
                     + ":fontsize=" + Convert.ToString(fsize)
                     + ":fontcolor=" + col + "@" + alpha
                     + ":x=" + tx + ":y=" + ty;
-                if (wm.FontFile != null && wm.FontFile != "") {
-                    dt = dt + ":fontfile='" + VideoProcessor.EscapeDrawTextValue(wm.FontFile) + "'";
+                if (wm!.FontFile != null && wm!.FontFile != "") {
+                    dt = dt + ":fontfile='" + VideoProcessor.EscapeDrawTextValue(wm!.FontFile) + "'";
                 }
-                if (wm.EnableShadow) {
+                if (wm!.EnableShadow) {
                     dt = dt + ":shadowcolor=black@" + alpha + ":shadowx=1:shadowy=1";
                 }
                 drawTextFilter = dt;
@@ -269,17 +269,17 @@ public class VideoProcessor {
 
             if (hasImgWm) {
                 string ox; string oy;
-                VideoProcessor.BuildWatermarkPosExpr(wm, true, out ox, out oy);
-                string alpha = VideoProcessor.FormatAlpha01(wm.OpacityPercent);
+                VideoProcessor.BuildWatermarkPosExpr(wm!, true, out ox, out oy);
+                string alpha = VideoProcessor.FormatAlpha01(wm!.OpacityPercent);
                 string baseChain = scaleFilter != "" ? ("[0:v]" + scaleFilter + "[vbase];") : "";
                 string baseLbl = scaleFilter != "" ? "[vbase]" : "[0:v]";
                 string wmPrep = "[1:v]format=rgba";
-                if (wm.ImageWidth > 0 || wm.ImageHeight > 0) {
-                    int iw = wm.ImageWidth > 0 ? wm.ImageWidth : -1;
-                    int ih = wm.ImageHeight > 0 ? wm.ImageHeight : -1;
+                if (wm!.ImageWidth > 0 || wm!.ImageHeight > 0) {
+                    int iw = wm!.ImageWidth > 0 ? wm!.ImageWidth : -1;
+                    int ih = wm!.ImageHeight > 0 ? wm!.ImageHeight : -1;
                     wmPrep = wmPrep + ",scale=" + Convert.ToString(iw) + ":" + Convert.ToString(ih);
                 }
-                if (wm.OpacityPercent > 0 && wm.OpacityPercent < 100) {
+                if (wm!.OpacityPercent > 0 && wm!.OpacityPercent < 100) {
                     wmPrep = wmPrep + ",colorchannelmixer=aa=" + alpha;
                 }
                 wmPrep = wmPrep + "[vwm];";

@@ -6,13 +6,13 @@ namespace Zan.Media.Engine;
 // Streaming video/audio decoder backed by dynamically loaded FFmpeg 5/6/7/8
 // shared libraries, with a built-in zero-dependency YUV4MPEG2 (.y4m) decoder.
 public class VideoPlayer : IDisposable {
-    private Y4mDecoder y4m;
+    private Y4mDecoder? y4m;
 #if WINDOWS
     private WindowsMfDecoder mf;
     private WindowsMfH264Decoder mfRtsp;
 #elif MACOS || IOS
-    private AppleAvfDecoder avf;
-    private AppleVtRtspDecoder vtRtsp;
+    private AppleAvfDecoder? avf;
+    private AppleVtRtspDecoder? vtRtsp;
 #elif ANDROID
     private AndroidMediaCodecDecoder amc;
 #elif OHOS
@@ -134,7 +134,7 @@ public class VideoPlayer : IDisposable {
     public bool SupportsYuvOutput {
         get {
             if (this.closed) { return false; }
-            if (this.y4m != null) { return this.y4m.SupportsYuv420; }
+            if (this.y4m != null) { return this.y4m!.SupportsYuv420; }
 #if WINDOWS
             if (this.mf != null || this.mfRtsp != null) { return this.metadata.HasVideo; }
 #elif MACOS || IOS
@@ -153,7 +153,7 @@ public class VideoPlayer : IDisposable {
     public int PreferredYuvFormat {
         get {
             if (this.closed) { return 0; }
-            if (this.y4m != null) { return this.y4m.SupportsYuv420 ? 1 : 0; }
+            if (this.y4m != null) { return this.y4m!.SupportsYuv420 ? 1 : 0; }
 #if WINDOWS
             if (this.mf != null || this.mfRtsp != null) { return this.metadata.HasVideo ? 2 : 0; }
 #elif MACOS || IOS
@@ -177,13 +177,13 @@ public class VideoPlayer : IDisposable {
     public long VideoPtsMs {
         get {
             if (this.closed) { return 0L; }
-            if (this.y4m != null) { return this.y4m.VideoPtsMs; }
+            if (this.y4m != null) { return this.y4m!.VideoPtsMs; }
 #if WINDOWS
             if (this.mf != null) { return this.mf.VideoPtsMs; }
             if (this.mfRtsp != null) { return this.mfRtsp.VideoPtsMs; }
 #elif MACOS || IOS
-            if (this.avf != null) { return this.avf.VideoPtsMs; }
-            if (this.vtRtsp != null) { return this.vtRtsp.VideoPtsMs; }
+            if (this.avf != null) { return this.avf!.VideoPtsMs; }
+            if (this.vtRtsp != null) { return this.vtRtsp!.VideoPtsMs; }
 #elif ANDROID
             if (this.amc != null) { return this.amc.VideoPtsMs; }
 #elif OHOS
@@ -250,7 +250,7 @@ public class VideoPlayer : IDisposable {
     }
 
     // Opens a local video file or stream URL (HTTP/HLS/RTSP/RTMP via FFmpeg, or local .y4m built-in).
-    public static VideoPlayer Open(string url) {
+    public static VideoPlayer? Open(string url) {
         if (url == null || url.Length == 0) {
             FfmpegLibrary.SetLastError("empty url");
             return null;
@@ -258,7 +258,7 @@ public class VideoPlayer : IDisposable {
 
         // Built-in zero-dependency YUV4MPEG2 decoder for local .y4m files.
         if (Y4mDecoder.IsY4mPath(url) && File.Exists(url)) {
-            Y4mDecoder dec = Y4mDecoder.Open(url);
+            Y4mDecoder? dec = Y4mDecoder.Open(url);
             if (dec != null) {
                 VideoPlayer yp = new VideoPlayer();
                 yp.y4m = dec;
@@ -303,7 +303,7 @@ public class VideoPlayer : IDisposable {
         // 1) rtsp:// 走纯 Zan RTSP H.264/H.265 + Apple VideoToolbox NV12（0 KB）
         // 2) 本地/HTTP 容器走 Apple AVFoundation + CoreVideo NV12（0 KB）
         if (RtspH264StreamSource.IsRtspUrl(url)) {
-            AppleVtRtspDecoder vtDec = AppleVtRtspDecoder.OpenRtsp(url);
+            AppleVtRtspDecoder? vtDec = AppleVtRtspDecoder.OpenRtsp(url);
             if (vtDec != null) {
                 VideoPlayer vp = new VideoPlayer();
                 vp.vtRtsp = vtDec;
@@ -313,7 +313,7 @@ public class VideoPlayer : IDisposable {
                 return vp;
             }
         } else if (AppleAvfDecoder.CanTryUrl(url)) {
-            AppleAvfDecoder avfDec = AppleAvfDecoder.Open(url);
+            AppleAvfDecoder? avfDec = AppleAvfDecoder.Open(url);
             if (avfDec != null) {
                 VideoPlayer ap = new VideoPlayer();
                 ap.avf = avfDec;
@@ -597,7 +597,7 @@ public class VideoPlayer : IDisposable {
             return VideoStepResult.Error;
         }
         if (this.y4m != null) {
-            return this.y4m.Step();
+            return this.y4m!.Step();
         }
 #if WINDOWS
         if (this.mf != null) {
@@ -608,10 +608,10 @@ public class VideoPlayer : IDisposable {
         }
 #elif MACOS || IOS
         if (this.avf != null) {
-            return this.avf.Step();
+            return this.avf!.Step();
         }
         if (this.vtRtsp != null) {
-            return this.vtRtsp.Step();
+            return this.vtRtsp!.Step();
         }
 #elif ANDROID
         if (this.amc != null) {
@@ -700,7 +700,7 @@ public class VideoPlayer : IDisposable {
             return false;
         }
         if (this.y4m != null) {
-            return this.y4m.CopyVideoArgb(dst, dstW, dstH, dstStride);
+            return this.y4m!.CopyVideoArgb(dst, dstW, dstH, dstStride);
         }
 #if WINDOWS
         if (this.mf != null) {
@@ -711,10 +711,10 @@ public class VideoPlayer : IDisposable {
         }
 #elif MACOS || IOS
         if (this.avf != null) {
-            return this.avf.CopyVideoArgb(dst, dstW, dstH, dstStride);
+            return this.avf!.CopyVideoArgb(dst, dstW, dstH, dstStride);
         }
         if (this.vtRtsp != null) {
-            return this.vtRtsp.CopyVideoArgb(dst, dstW, dstH, dstStride);
+            return this.vtRtsp!.CopyVideoArgb(dst, dstW, dstH, dstStride);
         }
 #elif ANDROID
         if (this.amc != null) {
@@ -802,7 +802,7 @@ public class VideoPlayer : IDisposable {
             return false;
         }
         if (this.y4m != null) {
-            return this.y4m.CopyVideoYuv(yDst, yStride, uDst, uStride, vDst, vStride, dstW, dstH, out format, out colorSpace);
+            return this.y4m!.CopyVideoYuv(yDst, yStride, uDst, uStride, vDst, vStride, dstW, dstH, out format, out colorSpace);
         }
 #if WINDOWS
         if (this.mf != null) {
@@ -813,10 +813,10 @@ public class VideoPlayer : IDisposable {
         }
 #elif MACOS || IOS
         if (this.avf != null) {
-            return this.avf.CopyVideoYuv(yDst, yStride, uDst, uStride, dstW, dstH, out format, out colorSpace);
+            return this.avf!.CopyVideoYuv(yDst, yStride, uDst, uStride, dstW, dstH, out format, out colorSpace);
         }
         if (this.vtRtsp != null) {
-            return this.vtRtsp.CopyVideoYuv(yDst, yStride, uDst, uStride, dstW, dstH, out format, out colorSpace);
+            return this.vtRtsp!.CopyVideoYuv(yDst, yStride, uDst, uStride, dstW, dstH, out format, out colorSpace);
         }
 #elif ANDROID
         if (this.amc != null) {
@@ -883,7 +883,7 @@ public class VideoPlayer : IDisposable {
             return false;
         }
         if (this.y4m != null) {
-            return this.y4m.SeekMs(targetMs);
+            return this.y4m!.SeekMs(targetMs);
         }
 #if WINDOWS
         if (this.mf != null) {
@@ -894,10 +894,10 @@ public class VideoPlayer : IDisposable {
         }
 #elif MACOS || IOS
         if (this.avf != null) {
-            return this.avf.SeekMs(targetMs);
+            return this.avf!.SeekMs(targetMs);
         }
         if (this.vtRtsp != null) {
-            return this.vtRtsp.SeekMs(targetMs);
+            return this.vtRtsp!.SeekMs(targetMs);
         }
 #elif ANDROID
         if (this.amc != null) {
@@ -951,7 +951,7 @@ public class VideoPlayer : IDisposable {
         this.closed = true;
 
         if (this.y4m != null) {
-            this.y4m.Close();
+            this.y4m!.Close();
             this.y4m = null;
         }
 #if WINDOWS
@@ -965,11 +965,11 @@ public class VideoPlayer : IDisposable {
         }
 #elif MACOS || IOS
         if (this.avf != null) {
-            this.avf.Close();
+            this.avf!.Close();
             this.avf = null;
         }
         if (this.vtRtsp != null) {
-            this.vtRtsp.Close();
+            this.vtRtsp!.Close();
             this.vtRtsp = null;
         }
 #elif ANDROID
@@ -1041,7 +1041,7 @@ public class VideoPlayer : IDisposable {
         if (url == null || url.Length == 0 || dst == (nint)0 || dstW <= 0 || dstH <= 0) {
             return false;
         }
-        VideoPlayer player = VideoPlayer.Open(url);
+        VideoPlayer? player = VideoPlayer.Open(url);
         if (player == null) {
             return false;
         }

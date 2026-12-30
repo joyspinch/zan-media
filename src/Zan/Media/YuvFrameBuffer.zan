@@ -87,7 +87,7 @@ public class YuvFrameBuffer : IDisposable {
     }
 
     // 仅在调用方显式请求 CPU ARGB 截帧或 mem: 图像键时按需转色。
-    public bool CopyToArgbBuffer(ImageBuffer dst) {
+    public bool CopyToArgbBuffer(ImageBuffer? dst) {
         if (this.IsEmpty || dst == null || dst.IsEmpty || dst.Pixels == (nint)0) {
             return false;
         }

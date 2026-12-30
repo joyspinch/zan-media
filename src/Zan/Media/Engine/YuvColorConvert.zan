@@ -12,7 +12,7 @@ internal static class YuvColorConvert {
     private const int ParallelMinRows = 32;
 
     private static int parSlotLock;
-    private static int[] sharedXMap;
+    private static int[]? sharedXMap;
     private static Action<int, int> parConvertAction;
     private static int pFmt;
     private static int pCs;
@@ -30,7 +30,7 @@ internal static class YuvColorConvert {
     private static int pDstW;
     private static int pDstH;
     private static int pDstStride;
-    private static int[] pXMap;
+    private static int[]? pXMap;
 
     public static uint SampleToArgb(int y, int u, int v, int colorSpace) {
         int d = u - 128;
@@ -174,7 +174,7 @@ internal static class YuvColorConvert {
 
         if (Atomic.CompareExchangeBool(ref YuvColorConvert.parSlotLock, 0, 1, MemoryOrder.Acquire, MemoryOrder.Relaxed)) {
             try {
-                int[] xMap = null;
+                int[]? xMap = null;
                 if (!sameW) {
                     xMap = YuvColorConvert.sharedXMap;
                     if (xMap == null || xMap.Length < dstW) {
@@ -195,7 +195,7 @@ internal static class YuvColorConvert {
                                 YuvColorConvert.pCw, YuvColorConvert.pCh,
                                 YuvColorConvert.pDst, YuvColorConvert.pDstW,
                                 YuvColorConvert.pDstH, YuvColorConvert.pDstStride,
-                                YuvColorConvert.pXMap, ya, yb);
+                                YuvColorConvert.pXMap!, ya, yb);
                         };
                     }
                     YuvColorConvert.pFmt = format;
@@ -223,7 +223,7 @@ internal static class YuvColorConvert {
                         yPtr, ys, uPtr, us, vPtr, vs,
                         srcW, srcH, cw, ch,
                         dst, dstW, dstH, dstStride,
-                        xMap, 0, dstH);
+                        xMap!, 0, dstH);
                 }
             } finally {
                 Atomic.Store(ref YuvColorConvert.parSlotLock, 0, MemoryOrder.Release);
@@ -231,10 +231,10 @@ internal static class YuvColorConvert {
             return true;
         }
 
-        int[] fallbackXMap = null;
+        int[]? fallbackXMap = null;
         if (!sameW) {
             fallbackXMap = new int[dstW];
-            YuvColorConvert.FillXMap(fallbackXMap, dstW, srcW);
+            YuvColorConvert.FillXMap(fallbackXMap!, dstW, srcW);
         }
         if (canParallel) {
             Parallel.ForRange(0, dstH, (int ya, int yb) => {
@@ -243,7 +243,7 @@ internal static class YuvColorConvert {
                     yPtr, ys, uPtr, us, vPtr, vs,
                     srcW, srcH, cw, ch,
                     dst, dstW, dstH, dstStride,
-                    fallbackXMap, ya, yb);
+                    fallbackXMap!, ya, yb);
             });
         } else {
             YuvColorConvert.ConvertRows(
@@ -251,12 +251,12 @@ internal static class YuvColorConvert {
                 yPtr, ys, uPtr, us, vPtr, vs,
                 srcW, srcH, cw, ch,
                 dst, dstW, dstH, dstStride,
-                fallbackXMap, 0, dstH);
+                fallbackXMap!, 0, dstH);
         }
         return true;
     }
 
-    private static void FillXMap(int[] xMap, int dstW, int srcW) {
+    private static void FillXMap(int[]? xMap, int dstW, int srcW) {
         long srcWL = (long)srcW;
         long dstWL = (long)dstW;
         for (int dx = 0; dx < dstW; dx = dx + 1) {

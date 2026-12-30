@@ -37,9 +37,9 @@ internal class RtspH264StreamSource : IDisposable {
     private int sdpWidth = 0;
     private int sdpHeight = 0;
     private int sdpFps = 25;
-    private byte[] cachedVps = null;
-    private byte[] cachedSps = null;
-    private byte[] cachedPps = null;
+    private byte[]? cachedVps = null;
+    private byte[]? cachedSps = null;
+    private byte[]? cachedPps = null;
     private bool sentParameterSets = false;
 
     // 接收缓冲与 FU-A / Access-Unit 零分配复用缓冲
@@ -76,7 +76,7 @@ internal class RtspH264StreamSource : IDisposable {
         return low.StartsWith("rtsp://");
     }
 
-    public static RtspH264StreamSource Open(string url) {
+    public static RtspH264StreamSource? Open(string url) {
         if (!IsRtspUrl(url)) { return null; }
         RtspH264StreamSource src = new RtspH264StreamSource();
         if (!src.ConnectAndStart(url)) {
@@ -572,14 +572,14 @@ internal class RtspH264StreamSource : IDisposable {
             this.cachedPps = new byte[len];
             NativeMemory.Copy((nint)this.cachedPps, (nint)data + (nint)off, len);
         } else if (nalType >= 16 && nalType <= 21 && !this.sentParameterSets) {
-            if (this.cachedVps != null && this.cachedVps.Length > 0) {
-                this.WriteAnnexBBytes(this.cachedVps, 0, this.cachedVps.Length);
+            if (this.cachedVps != null && this.cachedVps!.Length > 0) {
+                this.WriteAnnexBBytes(this.cachedVps, 0, this.cachedVps!.Length);
             }
-            if (this.cachedSps != null && this.cachedSps.Length > 0) {
-                this.WriteAnnexBBytes(this.cachedSps, 0, this.cachedSps.Length);
+            if (this.cachedSps != null && this.cachedSps!.Length > 0) {
+                this.WriteAnnexBBytes(this.cachedSps!, 0, this.cachedSps!.Length);
             }
-            if (this.cachedPps != null && this.cachedPps.Length > 0) {
-                this.WriteAnnexBBytes(this.cachedPps, 0, this.cachedPps.Length);
+            if (this.cachedPps != null && this.cachedPps!.Length > 0) {
+                this.WriteAnnexBBytes(this.cachedPps!, 0, this.cachedPps!.Length);
             }
             this.sentParameterSets = true;
         }
@@ -596,18 +596,18 @@ internal class RtspH264StreamSource : IDisposable {
             NativeMemory.Copy((nint)this.cachedPps, (nint)data + (nint)off, len);
         } else if (nalType == 5 && !this.sentParameterSets) {
             // 首个 IDR 关键帧前自动前置 SDP 里的 SPS + PPS，让硬解器立刻锁帧
-            if (this.cachedSps != null && this.cachedSps.Length > 0) {
-                this.WriteAnnexBBytes(this.cachedSps, 0, this.cachedSps.Length);
+            if (this.cachedSps != null && this.cachedSps!.Length > 0) {
+                this.WriteAnnexBBytes(this.cachedSps!, 0, this.cachedSps!.Length);
             }
-            if (this.cachedPps != null && this.cachedPps.Length > 0) {
-                this.WriteAnnexBBytes(this.cachedPps, 0, this.cachedPps.Length);
+            if (this.cachedPps != null && this.cachedPps!.Length > 0) {
+                this.WriteAnnexBBytes(this.cachedPps!, 0, this.cachedPps!.Length);
             }
             this.sentParameterSets = true;
         }
         this.WriteAnnexBBytes(data, off, len);
     }
 
-    private void WriteAnnexBBytes(byte[] data, int off, int len) {
+    private void WriteAnnexBBytes(byte[]? data, int off, int len) {
         this.EnsureAuCap(this.auLen + 4 + len);
         this.auBuf[this.auLen + 0] = (byte)0;
         this.auBuf[this.auLen + 1] = (byte)0;
@@ -656,8 +656,8 @@ internal class RtspH264StreamSource : IDisposable {
         if (this.sessionId.Length > 0) {
             sb.Append("Session: ").Append(this.sessionId).Append("\r\n");
         }
-        string authHdr = this.BuildAuthHeader(method, reqUrl);
-        if (authHdr.Length > 0) {
+        string? authHdr = this.BuildAuthHeader(method, reqUrl);
+        if (authHdr!.Length > 0) {
             sb.Append("Authorization: ").Append(authHdr).Append("\r\n");
         }
         if (extraHeaders != null && extraHeaders.Length > 0) {
@@ -680,8 +680,8 @@ internal class RtspH264StreamSource : IDisposable {
         if (this.sessionId.Length > 0) {
             sb.Append("Session: ").Append(this.sessionId).Append("\r\n");
         }
-        string authHdr = this.BuildAuthHeader("OPTIONS", this.baseUrl);
-        if (authHdr.Length > 0) {
+        string? authHdr = this.BuildAuthHeader("OPTIONS", this.baseUrl);
+        if (authHdr!.Length > 0) {
             sb.Append("Authorization: ").Append(authHdr).Append("\r\n");
         }
         sb.Append("\r\n");
@@ -870,7 +870,7 @@ internal class RtspH264StreamSource : IDisposable {
         return sb.ToString();
     }
 
-    private string BuildAuthHeader(string method, string uri) {
+    private string? BuildAuthHeader(string method, string uri) {
         if (this.useBasic) {
             return "Basic " + EncodeBase64(this.username + ":" + this.password);
         }
@@ -895,7 +895,7 @@ internal class RtspH264StreamSource : IDisposable {
         return "";
     }
 
-    private static byte[] DecodeBase64(string b64) {
+    private static byte[]? DecodeBase64(string b64) {
         if (b64 == null || b64.Length == 0) { return null; }
         int[] vals = new int[b64.Length];
         int n = 0;

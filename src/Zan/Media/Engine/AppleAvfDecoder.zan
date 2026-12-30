@@ -144,7 +144,7 @@ internal class AppleAvfDecoder : IDisposable {
         return true;
     }
 
-    public static AppleAvfDecoder Open(string url) {
+    public static AppleAvfDecoder? Open(string url) {
         if (!CanTryUrl(url) || !EnsureInitialized()) { return null; }
         AppleAvfDecoder dec = new AppleAvfDecoder();
         dec.sourceUrl = url;

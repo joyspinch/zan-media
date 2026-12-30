@@ -39,7 +39,7 @@ public class VideoDecoder : IDisposable {
         }
     }
 
-    public static VideoDecoder Open(string url) {
+    public static VideoDecoder? Open(string url) {
         if (url == null || url == "") return null;
         nint h = VideoEngine.Open(url);
         return h == 0 ? null : new VideoDecoder(h, url);
@@ -58,7 +58,7 @@ public class VideoDecoder : IDisposable {
     }
 
     // 将当前视频帧直接缩放/转色为 ARGB32 写入调用方的 ImageBuffer（零分配热路径）。
-    public bool ReadVideoFrame(ImageBuffer dst) {
+    public bool ReadVideoFrame(ImageBuffer? dst) {
         if (dst == null || dst.IsEmpty || dst.Pixels == 0) return false;
         long bytesL = (long)dst.Width * (long)dst.Height * 4L;
         if (bytesL <= 0L || bytesL > 2147483591L) return false;
@@ -78,7 +78,7 @@ public class VideoDecoder : IDisposable {
     }
 
     // 零 CPU 转色读取平面 YUV420P / NV12 视频帧（自动适配目标格式，供 GPU YUV 着色器直出）。
-    public bool ReadVideoYuvFrame(YuvFrameBuffer dst) {
+    public bool ReadVideoYuvFrame(YuvFrameBuffer? dst) {
         if (dst == null) return false;
         lock (this) {
             if (this.handle == 0) return false;

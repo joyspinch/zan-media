@@ -51,7 +51,7 @@ internal class AndroidMediaCodecDecoder : IDisposable {
     private static nint sFnCodecGetOutFmt = (nint)0;
 
     private nint extractor = (nint)0;
-    private RtspH264StreamSource rtsp = null;
+    private RtspH264StreamSource? rtsp = null;
     private nint codec = (nint)0;
     private int width = 0;
     private int height = 0;

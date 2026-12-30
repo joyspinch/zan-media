@@ -48,7 +48,7 @@ internal class AppleVtRtspDecoder : IDisposable {
     private static long[] sSlotPts = new long[MaxSlots];
     private static int[] sSlotReady = new int[MaxSlots];
 
-    private RtspH264StreamSource rtsp = null;
+    private RtspH264StreamSource? rtsp = null;
     private nint fmtDesc = (nint)0;
     private nint session = (nint)0;
     private int slotIdx = -1;
@@ -233,9 +233,9 @@ internal class AppleVtRtspDecoder : IDisposable {
         }
     }
 
-    public static AppleVtRtspDecoder OpenRtsp(string url) {
+    public static AppleVtRtspDecoder? OpenRtsp(string url) {
         if (!RtspH264StreamSource.IsRtspUrl(url) || !EnsureInitialized()) { return null; }
-        RtspH264StreamSource src = RtspH264StreamSource.Open(url);
+        RtspH264StreamSource? src = RtspH264StreamSource.Open(url);
         if (src == null) { return null; }
 
         int slot = AllocSlot();
@@ -259,13 +259,13 @@ internal class AppleVtRtspDecoder : IDisposable {
 
     private bool EnsureSessionCreated() {
         if (this.session != (nint)0) { return true; }
-        byte[] sps = this.rtsp.CachedSps;
-        byte[] pps = this.rtsp.CachedPps;
+        byte[] sps = this.rtsp!.CachedSps;
+        byte[] pps = this.rtsp!.CachedPps;
         if (sps == null || pps == null || sps.Length == 0 || pps.Length == 0) { return false; }
 
         nint fmt = (nint)0;
-        if (this.rtsp.IsHevc) {
-            byte[] vps = this.rtsp.CachedVps;
+        if (this.rtsp!.IsHevc) {
+            byte[] vps = this.rtsp!.CachedVps;
             if (vps == null || vps.Length == 0 || sFnHevcFmtCreate == (nint)0) { return false; }
             nint ptrs = NativeMemory.Alloc(24);
             nint lens = NativeMemory.Alloc(24);
@@ -395,9 +395,9 @@ internal class AppleVtRtspDecoder : IDisposable {
             nint auPtr = (nint)0;
             int auLen = 0;
             long ptsMs = 0L;
-            if (!this.rtsp.ReadAccessUnitSpan(out auPtr, out auLen, out ptsMs)) { return VideoStepResult.Eof; }
+            if (!this.rtsp!.ReadAccessUnitSpan(out auPtr, out auLen, out ptsMs)) { return VideoStepResult.Eof; }
             if (!this.EnsureSessionCreated()) { continue; }
-            int avccLen = this.AnnexBToLengthPrefixed(auPtr, auLen, this.rtsp.IsHevc);
+            int avccLen = this.AnnexBToLengthPrefixed(auPtr, auLen, this.rtsp!.IsHevc);
             if (avccLen <= 0) { continue; }
 
             nint blockBuf = (nint)0;
@@ -513,7 +513,7 @@ internal class AppleVtRtspDecoder : IDisposable {
             FreeSlot(this.slotIdx);
             this.slotIdx = -1;
         }
-        if (this.rtsp != null) { this.rtsp.Close(); this.rtsp = null; }
+        if (this.rtsp != null) { this.rtsp!.Close(); this.rtsp = null; }
         if (this.nv12Buf != (nint)0) { NativeMemory.Free(this.nv12Buf); this.nv12Buf = (nint)0; this.nv12Cap = 0; }
         this.hasVideoFrame = false;
     }
