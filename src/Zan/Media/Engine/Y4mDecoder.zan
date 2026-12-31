@@ -187,7 +187,7 @@ public class Y4mDecoder : IDisposable {
                 if (colon > 0 && colon + 1 < val.Length) {
                     int nVal = ParsePositiveInt(val.Substring(0, colon));
                     int dVal = ParsePositiveInt(val.Substring(colon + 1));
-                    if (nVal > 0 && dVal > 0) {
+                    if (nVal > 0 && dVal > 0 && nVal <= 1000000 && dVal <= 1000000) {
                         fpsN = nVal;
                         fpsD = dVal;
                     }
@@ -296,6 +296,10 @@ public class Y4mDecoder : IDisposable {
         }
         if (targetMs < 0L) {
             targetMs = 0L;
+        }
+        long maxSafeMs = 9223372036854775807L / (long)(this.fpsNum > 0 ? this.fpsNum : 1);
+        if (targetMs > maxSafeMs) {
+            targetMs = maxSafeMs;
         }
         long denom = 1000L * (long)this.fpsDen;
         long idxL = denom > 0L ? (targetMs * (long)this.fpsNum) / denom : 0L;
