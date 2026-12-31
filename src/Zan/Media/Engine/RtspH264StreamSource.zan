@@ -1,4 +1,5 @@
 using System;
+using System.Text;
 using Zan.Net.Sockets;
 using System.Threading;
 
@@ -893,52 +894,17 @@ internal class RtspH264StreamSource : IDisposable {
 
     private static byte[]? DecodeBase64(string b64) {
         if (b64 == null || b64.Length == 0) { return null; }
-        int[] vals = new int[b64.Length];
-        int n = 0;
-        for (int i = 0; i < b64.Length; i = i + 1) {
-            char c = b64[i];
-            int v = -1;
-            if (c >= 'A' && c <= 'Z') { v = (int)c - 65; }
-            else if (c >= 'a' && c <= 'z') { v = (int)c - 97 + 26; }
-            else if (c >= '0' && c <= '9') { v = (int)c - 48 + 52; }
-            else if (c == '+') { v = 62; }
-            else if (c == '/') { v = 63; }
-            if (v >= 0) { vals[n] = v; n = n + 1; }
-        }
-        int outLen = (n * 3) / 4;
-        if (outLen <= 0) { return null; }
-        byte[] dst = new byte[outLen];
-        int di = 0;
-        int si = 0;
-        while (si + 1 < n && di < outLen) {
-            int a = vals[si];
-            int b = vals[si + 1];
-            int c = si + 2 < n ? vals[si + 2] : 0;
-            int d = si + 3 < n ? vals[si + 3] : 0;
-            dst[di] = (byte)((a << 2) | (b >> 4)); di = di + 1;
-            if (si + 2 < n && di < outLen) { dst[di] = (byte)(((b & 15) << 4) | (c >> 2)); di = di + 1; }
-            if (si + 3 < n && di < outLen) { dst[di] = (byte)(((c & 3) << 6) | d); di = di + 1; }
-            si = si + 4;
-        }
-        return dst;
+        string clean = b64.Trim();
+        int rem = clean.Length & 3;
+        if (rem == 2) { clean = clean + "=="; }
+        else if (rem == 3) { clean = clean + "="; }
+        byte[]? dst = Convert.FromBase64String(clean);
+        return (dst != null && dst.Length > 0) ? dst : null;
     }
 
     private static string EncodeBase64(string text) {
-        const string tbl = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-        int len = text.Length;
-        StringBuilder sb = new StringBuilder();
-        int i = 0;
-        while (i < len) {
-            int b0 = (int)text[i] & 255;
-            int b1 = i + 1 < len ? ((int)text[i + 1] & 255) : 0;
-            int b2 = i + 2 < len ? ((int)text[i + 2] & 255) : 0;
-            sb.Append(tbl[(b0 >> 2) & 63]);
-            sb.Append(tbl[((b0 & 3) << 4) | ((b1 >> 4) & 15)]);
-            sb.Append(i + 1 < len ? tbl[((b1 & 15) << 2) | ((b2 >> 6) & 3)] : '=');
-            sb.Append(i + 2 < len ? tbl[b2 & 63] : '=');
-            i = i + 3;
-        }
-        return sb.ToString();
+        if (text == null || text.Length == 0) { return ""; }
+        return Convert.ToBase64String(Encoding.GetBytes(text));
     }
 
     // 自包含 RFC 1321 MD5（专供 RTSP Digest 认证，零额外包依赖）
