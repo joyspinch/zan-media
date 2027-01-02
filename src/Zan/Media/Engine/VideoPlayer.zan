@@ -8,17 +8,17 @@ namespace Zan.Media.Engine;
 public class VideoPlayer : IDisposable {
     private Y4mDecoder? y4m;
 #if WINDOWS
-    private WindowsMfDecoder mf;
-    private WindowsMfH264Decoder mfRtsp;
+    private WindowsMfDecoder? mf;
+    private WindowsMfH264Decoder? mfRtsp;
 #elif MACOS || IOS
     private AppleAvfDecoder? avf;
     private AppleVtRtspDecoder? vtRtsp;
 #elif ANDROID
-    private AndroidMediaCodecDecoder amc;
+    private AndroidMediaCodecDecoder? amc;
 #elif OHOS
-    private OhosAvCodecDecoder ohos;
+    private OhosAvCodecDecoder? ohos;
 #elif LINUX
-    private LinuxGstDecoder gst;
+    private LinuxGstDecoder? gst;
 #endif
     private VideoMetadata metadata;
 
@@ -179,17 +179,17 @@ public class VideoPlayer : IDisposable {
             if (this.closed) { return 0L; }
             if (this.y4m != null) { return this.y4m!.VideoPtsMs; }
 #if WINDOWS
-            if (this.mf != null) { return this.mf.VideoPtsMs; }
-            if (this.mfRtsp != null) { return this.mfRtsp.VideoPtsMs; }
+            if (this.mf != null) { return this.mf!.VideoPtsMs; }
+            if (this.mfRtsp != null) { return this.mfRtsp!.VideoPtsMs; }
 #elif MACOS || IOS
             if (this.avf != null) { return this.avf!.VideoPtsMs; }
             if (this.vtRtsp != null) { return this.vtRtsp!.VideoPtsMs; }
 #elif ANDROID
-            if (this.amc != null) { return this.amc.VideoPtsMs; }
+            if (this.amc != null) { return this.amc!.VideoPtsMs; }
 #elif OHOS
-            if (this.ohos != null) { return this.ohos.VideoPtsMs; }
+            if (this.ohos != null) { return this.ohos!.VideoPtsMs; }
 #elif LINUX
-            if (this.gst != null) { return this.gst.VideoPtsMs; }
+            if (this.gst != null) { return this.gst!.VideoPtsMs; }
 #endif
             return this.vPtsMs;
         }
@@ -199,7 +199,7 @@ public class VideoPlayer : IDisposable {
         get {
             if (this.closed) { return (nint)0; }
 #if WINDOWS
-            if (this.mf != null) { return this.mf.AudioPcmPtr; }
+            if (this.mf != null) { return this.mf!.AudioPcmPtr; }
 #endif
             if (this.aPcmSamples <= 0) { return (nint)0; }
             return this.aPcmBuf;
@@ -210,7 +210,7 @@ public class VideoPlayer : IDisposable {
         get {
             if (this.closed) { return 0; }
 #if WINDOWS
-            if (this.mf != null) { return this.mf.AudioSamples; }
+            if (this.mf != null) { return this.mf!.AudioSamples; }
 #endif
             return this.aPcmSamples;
         }
@@ -220,7 +220,7 @@ public class VideoPlayer : IDisposable {
         get {
             if (this.closed) { return 0L; }
 #if WINDOWS
-            if (this.mf != null) { return this.mf.AudioPtsMs; }
+            if (this.mf != null) { return this.mf!.AudioPtsMs; }
 #endif
             return this.aPtsMs;
         }
@@ -278,7 +278,7 @@ public class VideoPlayer : IDisposable {
         // 1) rtsp:// 走纯 Zan RTSP H.264 + Windows 内置 CLSID_CMSH264DecoderMFT（0 KB）
         // 2) MP4/MOV/WMV/HTTP 走 Windows 系统内置 Media Foundation DXVA（0 KB）
         if (RtspH264StreamSource.IsRtspUrl(url)) {
-            WindowsMfH264Decoder rtspDec = WindowsMfH264Decoder.OpenRtsp(url);
+            WindowsMfH264Decoder? rtspDec = WindowsMfH264Decoder.OpenRtsp(url);
             if (rtspDec != null) {
                 VideoPlayer rp = new VideoPlayer();
                 rp.mfRtsp = rtspDec;
@@ -288,7 +288,7 @@ public class VideoPlayer : IDisposable {
                 return rp;
             }
         } else if (WindowsMfDecoder.CanTryUrl(url)) {
-            WindowsMfDecoder mfDec = WindowsMfDecoder.Open(url);
+            WindowsMfDecoder? mfDec = WindowsMfDecoder.Open(url);
             if (mfDec != null) {
                 VideoPlayer mp = new VideoPlayer();
                 mp.mf = mfDec;
@@ -349,7 +349,7 @@ public class VideoPlayer : IDisposable {
         }
 #elif LINUX
         // 零打包体积增量：Linux 系统 GStreamer（VA-API / NVDEC 硬解 -> NV12）
-        LinuxGstDecoder gstDec = LinuxGstDecoder.Open(url);
+        LinuxGstDecoder? gstDec = LinuxGstDecoder.Open(url);
         if (gstDec != null) {
             VideoPlayer lp = new VideoPlayer();
             lp.gst = gstDec;
@@ -601,10 +601,10 @@ public class VideoPlayer : IDisposable {
         }
 #if WINDOWS
         if (this.mf != null) {
-            return this.mf.Step();
+            return this.mf!.Step();
         }
         if (this.mfRtsp != null) {
-            return this.mfRtsp.Step();
+            return this.mfRtsp!.Step();
         }
 #elif MACOS || IOS
         if (this.avf != null) {
@@ -615,15 +615,15 @@ public class VideoPlayer : IDisposable {
         }
 #elif ANDROID
         if (this.amc != null) {
-            return this.amc.Step();
+            return this.amc!.Step();
         }
 #elif OHOS
         if (this.ohos != null) {
-            return this.ohos.Step();
+            return this.ohos!.Step();
         }
 #elif LINUX
         if (this.gst != null) {
-            return this.gst.Step();
+            return this.gst!.Step();
         }
 #endif
         if (this.fmtCtx == (nint)0) {
@@ -704,10 +704,10 @@ public class VideoPlayer : IDisposable {
         }
 #if WINDOWS
         if (this.mf != null) {
-            return this.mf.CopyVideoArgb(dst, dstW, dstH, dstStride);
+            return this.mf!.CopyVideoArgb(dst, dstW, dstH, dstStride);
         }
         if (this.mfRtsp != null) {
-            return this.mfRtsp.CopyVideoArgb(dst, dstW, dstH, dstStride);
+            return this.mfRtsp!.CopyVideoArgb(dst, dstW, dstH, dstStride);
         }
 #elif MACOS || IOS
         if (this.avf != null) {
@@ -718,15 +718,15 @@ public class VideoPlayer : IDisposable {
         }
 #elif ANDROID
         if (this.amc != null) {
-            return this.amc.CopyVideoArgb(dst, dstW, dstH, dstStride);
+            return this.amc!.CopyVideoArgb(dst, dstW, dstH, dstStride);
         }
 #elif OHOS
         if (this.ohos != null) {
-            return this.ohos.CopyVideoArgb(dst, dstW, dstH, dstStride);
+            return this.ohos!.CopyVideoArgb(dst, dstW, dstH, dstStride);
         }
 #elif LINUX
         if (this.gst != null) {
-            return this.gst.CopyVideoArgb(dst, dstW, dstH, dstStride);
+            return this.gst!.CopyVideoArgb(dst, dstW, dstH, dstStride);
         }
 #endif
         if (!this.hasVFrame || this.vFrame == (nint)0 || this.swsScratchBuf == (nint)0) {
@@ -806,10 +806,10 @@ public class VideoPlayer : IDisposable {
         }
 #if WINDOWS
         if (this.mf != null) {
-            return this.mf.CopyVideoYuv(yDst, yStride, uDst, uStride, dstW, dstH, out format, out colorSpace);
+            return this.mf!.CopyVideoYuv(yDst, yStride, uDst, uStride, dstW, dstH, out format, out colorSpace);
         }
         if (this.mfRtsp != null) {
-            return this.mfRtsp.CopyVideoYuv(yDst, yStride, uDst, uStride, dstW, dstH, out format, out colorSpace);
+            return this.mfRtsp!.CopyVideoYuv(yDst, yStride, uDst, uStride, dstW, dstH, out format, out colorSpace);
         }
 #elif MACOS || IOS
         if (this.avf != null) {
@@ -820,15 +820,15 @@ public class VideoPlayer : IDisposable {
         }
 #elif ANDROID
         if (this.amc != null) {
-            return this.amc.CopyVideoYuv(yDst, yStride, uDst, uStride, vDst, vStride, dstW, dstH, out format, out colorSpace);
+            return this.amc!.CopyVideoYuv(yDst, yStride, uDst, uStride, vDst, vStride, dstW, dstH, out format, out colorSpace);
         }
 #elif OHOS
         if (this.ohos != null) {
-            return this.ohos.CopyVideoYuv(yDst, yStride, uDst, uStride, dstW, dstH, out format, out colorSpace);
+            return this.ohos!.CopyVideoYuv(yDst, yStride, uDst, uStride, dstW, dstH, out format, out colorSpace);
         }
 #elif LINUX
         if (this.gst != null) {
-            return this.gst.CopyVideoYuv(yDst, yStride, uDst, uStride, dstW, dstH, out format, out colorSpace);
+            return this.gst!.CopyVideoYuv(yDst, yStride, uDst, uStride, dstW, dstH, out format, out colorSpace);
         }
 #endif
         if (!this.hasVFrame || this.vFrame == (nint)0) {
@@ -887,10 +887,10 @@ public class VideoPlayer : IDisposable {
         }
 #if WINDOWS
         if (this.mf != null) {
-            return this.mf.SeekMs(targetMs);
+            return this.mf!.SeekMs(targetMs);
         }
         if (this.mfRtsp != null) {
-            return this.mfRtsp.SeekMs(targetMs);
+            return this.mfRtsp!.SeekMs(targetMs);
         }
 #elif MACOS || IOS
         if (this.avf != null) {
@@ -901,15 +901,15 @@ public class VideoPlayer : IDisposable {
         }
 #elif ANDROID
         if (this.amc != null) {
-            return this.amc.SeekMs(targetMs);
+            return this.amc!.SeekMs(targetMs);
         }
 #elif OHOS
         if (this.ohos != null) {
-            return this.ohos.SeekMs(targetMs);
+            return this.ohos!.SeekMs(targetMs);
         }
 #elif LINUX
         if (this.gst != null) {
-            return this.gst.SeekMs(targetMs);
+            return this.gst!.SeekMs(targetMs);
         }
 #endif
         if (this.fmtCtx == (nint)0) {
@@ -956,11 +956,11 @@ public class VideoPlayer : IDisposable {
         }
 #if WINDOWS
         if (this.mf != null) {
-            this.mf.Close();
+            this.mf!.Close();
             this.mf = null;
         }
         if (this.mfRtsp != null) {
-            this.mfRtsp.Close();
+            this.mfRtsp!.Close();
             this.mfRtsp = null;
         }
 #elif MACOS || IOS
@@ -974,17 +974,17 @@ public class VideoPlayer : IDisposable {
         }
 #elif ANDROID
         if (this.amc != null) {
-            this.amc.Close();
+            this.amc!.Close();
             this.amc = null;
         }
 #elif OHOS
         if (this.ohos != null) {
-            this.ohos.Close();
+            this.ohos!.Close();
             this.ohos = null;
         }
 #elif LINUX
         if (this.gst != null) {
-            this.gst.Close();
+            this.gst!.Close();
             this.gst = null;
         }
 #endif

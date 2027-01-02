@@ -126,8 +126,12 @@ internal class WindowsMfDecoder : IDisposable {
         Marshal.WriteByte(p, 15, b7);
     }
 
+    private static nint AllocPermanent(int bytes) {
+        return NativeMemory.Alloc(bytes);
+    }
+
     private static void InitGuidTable() {
-        sGuidTable = NativeMemory.Alloc(GuidCount * 16);
+        sGuidTable = AllocPermanent(GuidCount * 16);
         if (sGuidTable == (nint)0) { return; }
         NativeMemory.Fill(sGuidTable, 0, GuidCount * 16);
         // 全部 GUID 字节逐位核对自 Windows SDK 10.0.26100.0 (mfapi.h / mfreadwrite.h / mfidl.h / mfobjects.h)
@@ -228,7 +232,7 @@ internal class WindowsMfDecoder : IDisposable {
         return true;
     }
 
-    public static WindowsMfDecoder Open(string url) {
+    public static WindowsMfDecoder? Open(string url) {
         if (!CanTryUrl(url) || !EnsureInitialized()) {
             return null;
         }

@@ -50,7 +50,7 @@ internal class WindowsMfH264Decoder : IDisposable {
     private const int GuidCatVideoDecoder = 15;
     private const int GuidCount = 16;
 
-    private RtspH264StreamSource rtsp = null;
+    private RtspH264StreamSource? rtsp = null;
     private nint mft = (nint)0;
     private bool mftProvidesSamples = false;
     private bool dxvaActive = false;
@@ -111,8 +111,12 @@ internal class WindowsMfH264Decoder : IDisposable {
         Marshal.WriteByte(p, 15, b7);
     }
 
+    private static nint AllocPermanent(int bytes) {
+        return NativeMemory.Alloc(bytes);
+    }
+
     private static void InitGuidTable() {
-        sGuidTable = NativeMemory.Alloc(GuidCount * 16);
+        sGuidTable = AllocPermanent(GuidCount * 16);
         if (sGuidTable == (nint)0) { return; }
         NativeMemory.Fill(sGuidTable, 0, GuidCount * 16);
         WriteGuid(GuidClsidH264Mft, 0x62ce7e72U, 0x4c71, 0x4d20, 0xb1, 0x5d, 0x45, 0x28, 0x31, 0xa8, 0x7d, 0x9d);
@@ -197,11 +201,11 @@ internal class WindowsMfH264Decoder : IDisposable {
             && Marshal.ReadInt64(a, 8) == Marshal.ReadInt64(b, 8);
     }
 
-    public static WindowsMfH264Decoder OpenRtsp(string url) {
+    public static WindowsMfH264Decoder? OpenRtsp(string url) {
         if (!RtspH264StreamSource.IsRtspUrl(url) || !EnsureInitialized()) {
             return null;
         }
-        RtspH264StreamSource src = RtspH264StreamSource.Open(url);
+        RtspH264StreamSource? src = RtspH264StreamSource.Open(url);
         if (src == null) { return null; }
 
         WindowsMfH264Decoder dec = new WindowsMfH264Decoder();
@@ -271,7 +275,7 @@ internal class WindowsMfH264Decoder : IDisposable {
         if (sFnCoInitializeEx != (nint)0) {
             NativeMemory.Invoke<int>(sFnCoInitializeEx, (nint)0, 0U);
         }
-        bool isHevc = this.rtsp != null && this.rtsp.IsHevc;
+        bool isHevc = this.rtsp != null && this.rtsp!.IsHevc;
         nint inst = (nint)0;
         if (isHevc) {
             inst = this.ActivateHevcMft();
@@ -420,11 +424,11 @@ internal class WindowsMfH264Decoder : IDisposable {
     private bool ProbeFirstFrame() {
         this.metadata.HasVideo = true;
         this.metadata.HasAudio = false;
-        bool isHevc = this.rtsp != null && this.rtsp.IsHevc;
+        bool isHevc = this.rtsp != null && this.rtsp!.IsHevc;
         this.metadata.VideoCodec = this.dxvaActive
             ? (isHevc ? "mf-dxva-rtsp-hevc" : "mf-dxva-rtsp-h264")
             : (isHevc ? "mf-rtsp-hevc" : "mf-rtsp-h264");
-        this.metadata.FpsNum = this.rtsp.SdpFps > 0 ? this.rtsp.SdpFps : 25;
+        this.metadata.FpsNum = (this.rtsp != null && this.rtsp!.SdpFps > 0) ? this.rtsp!.SdpFps : 25;
         this.metadata.FpsDen = 1;
         for (int i = 0; i < 64; i = i + 1) {
             VideoStepResult r = this.PumpOneVideoFrame();
@@ -459,7 +463,7 @@ internal class WindowsMfH264Decoder : IDisposable {
             nint auPtr = (nint)0;
             int auLen = 0;
             long ptsMs = 0L;
-            if (!this.rtsp.ReadAccessUnitSpan(out auPtr, out auLen, out ptsMs)) {
+            if (this.rtsp == null || !this.rtsp!.ReadAccessUnitSpan(out auPtr, out auLen, out ptsMs)) {
                 return VideoStepResult.Eof;
             }
             if (auPtr == (nint)0 || auLen <= 0) { continue; }
@@ -680,7 +684,7 @@ internal class WindowsMfH264Decoder : IDisposable {
         if (this.closed) { return; }
         this.closed = true;
         if (this.rtsp != null) {
-            this.rtsp.Close();
+            this.rtsp!.Close();
             this.rtsp = null;
         }
         if (this.mft != (nint)0) {

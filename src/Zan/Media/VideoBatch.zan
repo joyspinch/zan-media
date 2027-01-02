@@ -42,7 +42,7 @@ internal class VideoBatchWorker {
                 if (this.options.OnProgress != null) {
                     try {
                         this.options.OnProgress!(done, this.total, item.InputPath, item.Succeeded);
-                    } catch (Exception ex) { /* best-effort: isolate optional callback/listener failure */ }
+                    } catch (Exception ex) { Console.ErrorWriteLine("[VideoBatch] " + ex.Message); }
                 }
             }
         } finally {

@@ -89,8 +89,12 @@ internal static class WindowsD3d11Dxva {
         Marshal.WriteByte(p, 15, b7);
     }
 
+    private static nint AllocPermanent(int bytes) {
+        return NativeMemory.Alloc(bytes);
+    }
+
     private static void InitTables() {
-        sGuidTable = NativeMemory.Alloc(GuidCount * 16);
+        sGuidTable = AllocPermanent(GuidCount * 16);
         if (sGuidTable == (nint)0) { return; }
         NativeMemory.Fill(sGuidTable, 0, GuidCount * 16);
         // 全部 GUID 核对自 Windows SDK 10.0.26100.0 (d3d10.h / d3d11.h / mfobjects.h / mftransform.h / mfreadwrite.h)
@@ -99,9 +103,9 @@ internal static class WindowsD3d11Dxva {
         WriteGuid(GuidImfDxgiBuffer, 0xe7174cfaU, 0x1c9e, 0x48b1, 0x88, 0x66, 0x62, 0x62, 0x26, 0xbf, 0xc2, 0x58);
         WriteGuid(GuidMfSaD3d11Aware, 0x206b4fc8U, 0xfcf9, 0x4c51, 0xaf, 0xe3, 0x97, 0x64, 0x36, 0x9e, 0x33, 0xa0);
         WriteGuid(GuidSourceReaderD3dMgr, 0xec822da2U, 0xe1e9, 0x4b29, 0xa0, 0xd8, 0x56, 0x3c, 0x71, 0x9f, 0x52, 0x69);
-        sDescScratch = NativeMemory.Alloc(48);
-        sStageDescScratch = NativeMemory.Alloc(48);
-        sMapScratch = NativeMemory.Alloc(24);
+        sDescScratch = AllocPermanent(48);
+        sStageDescScratch = AllocPermanent(48);
+        sMapScratch = AllocPermanent(24);
     }
 
     public static bool EnsureInitialized() {
